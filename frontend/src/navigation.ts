@@ -120,6 +120,7 @@ export const NAV_ITEMS: NavItem[] = [
             { label: 'Incoming', path: '/finance/incoming' },
             { label: 'Outgoing', path: '/finance/outgoing' },
             { label: 'Invoices', path: '/finance/invoices' },
+            { label: 'Budget', path: '/finance/budget' },
             { label: 'Payment Options', path: '/finance/payment-options' },
             { label: 'Team', path: page.path },
           ].map((child) => ({ ...child, departmentPage: slug })),

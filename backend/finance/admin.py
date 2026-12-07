@@ -1,12 +1,19 @@
 from django.contrib import admin
 
-from .models import AutoDraft, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment
+from .models import AutoDraft, BudgetLine, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment
 
 
 @admin.register(PaymentMethod)
 class PaymentMethodAdmin(admin.ModelAdmin):
     list_display = ["name", "kind", "institution", "last_digits", "is_active"]
     list_filter = ["kind", "is_active"]
+
+
+@admin.register(BudgetLine)
+class BudgetLineAdmin(admin.ModelAdmin):
+    list_display = ["show", "department", "name", "amount"]
+    list_filter = ["show", "department"]
+    search_fields = ["name", "notes"]
 
 
 @admin.register(Invoice)

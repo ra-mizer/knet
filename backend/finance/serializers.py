@@ -7,7 +7,7 @@ from rest_framework import serializers
 from accounts.models import User
 from documents.models import ALLOWED_EXTENSIONS, Document
 
-from .models import AutoDraft, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment, looks_like_amex
+from .models import AutoDraft, BudgetLine, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment, looks_like_amex
 
 MAX_UPLOAD_MB = 20
 
@@ -92,7 +92,46 @@ class _MethodNameMixin(serializers.Serializer):
     payment_method_label = serializers.CharField(source="payment_method.__str__", read_only=True, default=None)
 
 
-class InvoiceSerializer(_MethodNameMixin, serializers.ModelSerializer):
+class _BudgetLineMixin(serializers.Serializer):
+    budget_line_label = serializers.CharField(source="budget_line.__str__", read_only=True, default=None)
+
+
+class BudgetLineSerializer(serializers.ModelSerializer):
+    show_name = serializers.CharField(source="show.name", read_only=True)
+    department_name = serializers.CharField(source="department.name", read_only=True, default=None)
+    label = serializers.CharField(source="__str__", read_only=True)
+    # Annotated by the view: what's been paid against this line, and how many payments.
+    spent = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
+    payment_count = serializers.IntegerField(read_only=True)
+    remaining = serializers.SerializerMethodField()
+
+    class Meta:
+        model = BudgetLine
+        fields = [
+            "id",
+            "show",
+            "show_name",
+            "department",
+            "department_name",
+            "name",
+            "label",
+            "amount",
+            "spent",
+            "remaining",
+            "payment_count",
+            "notes",
+        ]
+        extra_kwargs = {
+            "name": {"error_messages": {"blank": "What is this budget line for?"}},
+            "show": {"error_messages": {"null": "Choose the show this budget is for."}},
+        }
+
+    def get_remaining(self, line):
+        spent = getattr(line, "spent", None) or Decimal("0.00")
+        return str(line.amount - spent)
+
+
+class InvoiceSerializer(_MethodNameMixin, _BudgetLineMixin, serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     is_overdue = serializers.BooleanField(read_only=True)
     file = _file_field()
@@ -115,6 +154,8 @@ class InvoiceSerializer(_MethodNameMixin, serializers.ModelSerializer):
             "paid_on",
             "payment_method",
             "payment_method_label",
+            "budget_line",
+            "budget_line_label",
             "file",
             "document_id",
             "file_name",
@@ -177,7 +218,7 @@ class AutoDraftSerializer(_MethodNameMixin, serializers.ModelSerializer):
         extra_kwargs = {"payee": {"error_messages": {"blank": "Who is the draft paid to?"}}}
 
 
-class PaymentSerializer(_MethodNameMixin, serializers.ModelSerializer):
+class PaymentSerializer(_MethodNameMixin, _BudgetLineMixin, serializers.ModelSerializer):
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
     invoice_label = serializers.CharField(source="invoice.__str__", read_only=True, default=None)
     paycheck_person = serializers.IntegerField(source="paycheck.person_id", read_only=True, default=None)
@@ -200,6 +241,8 @@ class PaymentSerializer(_MethodNameMixin, serializers.ModelSerializer):
             "paycheck",
             "paycheck_person",
             "auto_draft",
+            "budget_line",
+            "budget_line_label",
         ]
         read_only_fields = ["invoice", "paycheck", "auto_draft"]
         extra_kwargs = {"payee": {"error_messages": {"blank": "Who was paid?"}}}

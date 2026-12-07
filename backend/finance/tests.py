@@ -11,7 +11,7 @@ from rest_framework.test import APITestCase
 from accounts.models import User
 from documents.models import Document
 
-from .models import AutoDraft, Invoice, Paycheck, PaymentMethod, PayRate, Payment
+from .models import AutoDraft, BudgetLine, Invoice, Paycheck, PaymentMethod, PayRate, Payment
 
 PASSWORD = "a-strong-test-password-1"
 
@@ -203,3 +203,81 @@ class OverviewAndCalendarTests(FinanceTestCase):
                          [("2026-10-02", "draft"), ("2026-10-15", "invoice"), ("2026-10-16", "draft"),
                           ("2026-10-30", "draft")])
         self.assertEqual(self.client.get("/api/finance/calendar/?start=2026-10-01&end=2027-10-01").status_code, 400)
+
+
+class BudgetTests(FinanceTestCase):
+    def setUp(self):
+        super().setUp()
+        from accounts.models import Department
+        from shows.models import Show
+
+        self.camera = Department.objects.create(name="Film Crew")
+        self.food = Department.objects.create(name="Culinary")
+        self.show = Show.objects.create(name="Island Run", description="x")
+        self.other = Show.objects.create(name="Desert Run", description="y")
+        self.rentals = BudgetLine.objects.create(
+            show=self.show, department=self.camera, name="Camera rentals", amount=Decimal("5000")
+        )
+        self.catering = BudgetLine.objects.create(
+            show=self.show, department=self.food, name="Catering", amount=Decimal("2000")
+        )
+        self.insurance = BudgetLine.objects.create(show=self.other, name="Insurance", amount=Decimal("900"))
+
+    def test_staff_are_kept_out(self):
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(self.client.get("/api/finance/budget/").status_code, 403)
+
+    def test_spent_and_remaining_come_from_payments(self):
+        Payment.objects.create(paid_on=date.today(), payee="Rentals", amount=Decimal("1200"), budget_line=self.rentals)
+        Payment.objects.create(paid_on=date.today(), payee="Rentals", amount=Decimal("300.50"), budget_line=self.rentals)
+        line = self.client.get(f"/api/finance/budget/{self.rentals.pk}/").json()
+        self.assertEqual(Decimal(line["spent"]), Decimal("1500.50"))
+        self.assertEqual(Decimal(line["remaining"]), Decimal("3499.50"))
+        self.assertEqual(line["payment_count"], 2)
+        catering = self.client.get(f"/api/finance/budget/{self.catering.pk}/").json()
+        self.assertEqual(Decimal(catering["spent"]), Decimal("0"))
+
+    def test_filter_by_show_and_department(self):
+        names = lambda query: [l["name"] for l in self.client.get(f"/api/finance/budget/{query}").json()]
+        self.assertEqual(len(names("")), 3)
+        self.assertEqual(names(f"?show={self.show.pk}"), ["Catering", "Camera rentals"])
+        self.assertEqual(names(f"?department={self.food.pk}"), ["Catering"])
+        self.assertEqual(names("?department=none"), ["Insurance"])
+        self.assertEqual(self.client.get("/api/finance/budget/?show=abc").status_code, 400)
+
+    def test_create_needs_a_show_and_name(self):
+        response = self.client.post("/api/finance/budget/", {"name": "", "amount": "10"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("show", response.json())
+        self.assertIn("name", response.json())
+        response = self.client.post(
+            "/api/finance/budget/", {"show": self.show.pk, "department": self.camera.pk, "name": "Lenses", "amount": "750"}
+        )
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["department_name"], "Film Crew")
+
+    def test_paying_an_invoice_carries_its_budget_line(self):
+        invoice = Invoice.objects.create(vendor="Sunbelt", amount=Decimal("400"), budget_line=self.rentals)
+        self.client.post(f"/api/finance/invoices/{invoice.pk}/pay/")
+        payment = Payment.objects.get(invoice=invoice)
+        self.assertEqual(payment.budget_line, self.rentals)
+        line = self.client.get(f"/api/finance/budget/{self.rentals.pk}/").json()
+        self.assertEqual(Decimal(line["spent"]), Decimal("400"))
+
+    def test_deleting_a_line_keeps_its_payments(self):
+        payment = Payment.objects.create(paid_on=date.today(), payee="X", amount=Decimal("5"), budget_line=self.rentals)
+        self.assertEqual(self.client.delete(f"/api/finance/budget/{self.rentals.pk}/").status_code, 204)
+        payment.refresh_from_db()
+        self.assertIsNone(payment.budget_line)
+
+    def test_moving_a_paid_invoice_moves_its_payment(self):
+        invoice = Invoice.objects.create(vendor="Sunbelt", amount=Decimal("400"), budget_line=self.rentals)
+        self.client.post(f"/api/finance/invoices/{invoice.pk}/pay/")
+        self.client.patch(f"/api/finance/invoices/{invoice.pk}/", {"budget_line": self.catering.pk})
+        self.assertEqual(Payment.objects.get(invoice=invoice).budget_line, self.catering)
+
+    def test_assigning_a_payment_to_a_line(self):
+        payment = Payment.objects.create(paid_on=date.today(), payee="Payroll", amount=Decimal("80"), kind="payroll")
+        response = self.client.patch(f"/api/finance/payments/{payment.pk}/", {"budget_line": self.catering.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["budget_line_label"], "Island Run: Culinary, Catering")

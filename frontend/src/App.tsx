@@ -16,6 +16,7 @@ import { DocumentsPage } from './pages/documents/DocumentsPage'
 import { PaperworkPage } from './pages/documents/PaperworkPage'
 import { HelpArticlePage } from './pages/help/HelpArticlePage'
 import { HelpPage } from './pages/help/HelpPage'
+import { BudgetPage } from './pages/finance/BudgetPage'
 import { FinanceOverviewPage } from './pages/finance/FinanceOverviewPage'
 import { IncomingPage } from './pages/finance/IncomingPage'
 import { InvoicesPage } from './pages/finance/InvoicesPage'
@@ -136,6 +137,7 @@ export default function App() {
                 <Route path="/finance/incoming" element={<IncomingPage />} />
                 <Route path="/finance/outgoing" element={<OutgoingPage />} />
                 <Route path="/finance/invoices" element={<InvoicesPage />} />
+                <Route path="/finance/budget" element={<BudgetPage />} />
                 <Route path="/finance/payment-options" element={<PaymentOptionsPage />} />
               </Route>
               <Route path="/locations" element={<LocationsPage />} />

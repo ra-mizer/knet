@@ -2,8 +2,8 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
-import type { Invoice, InvoiceStatus, PaymentMethod } from '../../types'
-import { formErrors, MethodSelect, money, PayDialog, shortDate, useDialog } from './shared'
+import type { BudgetLine, Invoice, InvoiceStatus, PaymentMethod } from '../../types'
+import { BudgetLineSelect, formErrors, MethodSelect, money, PayDialog, shortDate, useDialog } from './shared'
 import { SortHeader, useSort } from '../../components/sorting'
 import { NavIcon } from '../../components/NavIcon'
 import './finance.css'
@@ -28,6 +28,7 @@ export function InvoiceStatusBadge({ invoice }: { invoice: Invoice }) {
 export function InvoicesPage() {
   const invoices = useFetch<Invoice[]>('/finance/invoices/')
   const methods = useFetch<PaymentMethod[]>('/finance/payment-methods/')
+  const budget = useFetch<BudgetLine[]>('/finance/budget/')
   const [show, setShow] = useState<Show>('open')
   const [search, setSearch] = useState('')
   const sort = useSort<SortKey>('due_on')
@@ -199,6 +200,7 @@ export function InvoicesPage() {
         <InvoiceDialog
           invoice={editing}
           methods={methods.data ?? []}
+          budget={budget.data ?? []}
           onClose={() => setEditing(undefined)}
           onSaved={() => {
             setEditing(undefined)
@@ -227,11 +229,12 @@ export function InvoicesPage() {
 interface InvoiceDialogProps {
   invoice: Invoice | null
   methods: PaymentMethod[]
+  budget: BudgetLine[]
   onSaved: () => void
   onClose: () => void
 }
 
-function InvoiceDialog({ invoice, methods, onSaved, onClose }: InvoiceDialogProps) {
+function InvoiceDialog({ invoice, methods, budget, onSaved, onClose }: InvoiceDialogProps) {
   const dialogRef = useDialog()
   const [form, setForm] = useState({
     vendor: invoice?.vendor ?? '',
@@ -243,6 +246,7 @@ function InvoiceDialog({ invoice, methods, onSaved, onClose }: InvoiceDialogProp
     status: (invoice?.status ?? 'unpaid') as InvoiceStatus,
   })
   const [method, setMethod] = useState<number | null>(invoice?.payment_method ?? null)
+  const [line, setLine] = useState<number | null>(invoice?.budget_line ?? null)
   const [file, setFile] = useState<File | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -259,6 +263,7 @@ function InvoiceDialog({ invoice, methods, onSaved, onClose }: InvoiceDialogProp
       body.append(key, value)
     }
     body.append('payment_method', method ? String(method) : '')
+    body.append('budget_line', line ? String(line) : '')
     if (file) body.append('file', file)
     try {
       await api(invoice ? `/finance/invoices/${invoice.id}/` : '/finance/invoices/', {
@@ -328,6 +333,7 @@ function InvoiceDialog({ invoice, methods, onSaved, onClose }: InvoiceDialogProp
             {error('due_on')}
           </label>
           <MethodSelect methods={methods} value={method} onChange={setMethod} label="Pay with" />
+          <BudgetLineSelect lines={budget} value={line} onChange={setLine} />
           <label className="form__field">
             <span>{invoice?.file_name ? 'Replace file' : 'Invoice file'}</span>
             <input

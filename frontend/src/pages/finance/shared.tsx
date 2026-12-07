@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { api, ApiError, fieldErrors } from '../../api'
 import { formatDay } from '../../format'
-import type { PaymentMethod } from '../../types'
+import type { BudgetLine, PaymentMethod } from '../../types'
 
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
@@ -63,6 +63,36 @@ export function MethodSelect({ methods, value, onChange, label = 'Paid with', ki
           <option key={m.id} value={m.id}>
             {m.label}
           </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+interface BudgetLineSelectProps {
+  lines: BudgetLine[]
+  value: number | null
+  onChange: (id: number | null) => void
+}
+
+/** Picks the budget line a payment or invoice counts against, grouped by show. */
+export function BudgetLineSelect({ lines, value, onChange }: BudgetLineSelectProps) {
+  const shows = [...new Set(lines.map((line) => line.show_name))]
+  return (
+    <label className="form__field">
+      <span>Budget line</span>
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+        <option value="">Not on the budget</option>
+        {shows.map((show) => (
+          <optgroup key={show} label={show}>
+            {lines
+              .filter((line) => line.show_name === show)
+              .map((line) => (
+                <option key={line.id} value={line.id}>
+                  {line.department_name ?? 'Show-wide'}: {line.name}
+                </option>
+              ))}
+          </optgroup>
         ))}
       </select>
     </label>

@@ -2,7 +2,8 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Prefetch, Sum
+from django.db.models import Count, DecimalField, Prefetch, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -17,9 +18,10 @@ from accounts.models import User
 from accounts.permissions import IsFinance
 from documents.models import Document
 
-from .models import AutoDraft, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment
+from .models import AutoDraft, BudgetLine, Deposit, Invoice, Paycheck, PaymentMethod, PayRate, Payment
 from .serializers import (
     AutoDraftSerializer,
+    BudgetLineSerializer,
     DepositSerializer,
     InvoiceSerializer,
     PaycheckSerializer,
@@ -53,13 +55,56 @@ class PaymentMethodViewSet(FinanceViewSet):
     serializer_class = PaymentMethodSerializer
 
 
+class BudgetLineViewSet(FinanceViewSet):
+    """Every show's budget. ?show=<id> narrows to one show's budget; ?department=<id>
+    (or ?department=none for show-wide lines) to one department."""
+
+    serializer_class = BudgetLineSerializer
+
+    def get_queryset(self):
+        lines = BudgetLine.objects.select_related("show", "department").annotate(
+            spent=Coalesce(Sum("payments__amount"), Value(Decimal("0.00")), output_field=DecimalField()),
+            payment_count=Count("payments"),
+        ).order_by(*BudgetLine._meta.ordering)  # Aggregating drops the default ordering.
+        params = self.request.query_params
+        if params.get("show"):
+            lines = lines.filter(show_id=params["show"])
+        department = params.get("department")
+        if department == "none":
+            lines = lines.filter(department__isnull=True)
+        elif department:
+            lines = lines.filter(department_id=department)
+        return lines
+
+    def validate_id(self, name):
+        value = self.request.query_params.get(name)
+        if value and value != "none" and not value.isdigit():
+            raise ValidationError({name: "Send an id."})
+
+    def list(self, request, *args, **kwargs):
+        self.validate_id("show")
+        self.validate_id("department")
+        return super().list(request, *args, **kwargs)
+
+    def perform_destroy(self, line):
+        # Payments and invoices on the line stay; they just lose their budget line.
+        line.delete()
+
+
 class InvoiceViewSet(FinanceViewSet):
-    queryset = Invoice.objects.select_related("payment_method", "document")
+    queryset = Invoice.objects.select_related(
+        "payment_method", "document", "budget_line__show", "budget_line__department"
+    )
     serializer_class = InvoiceSerializer
     parser_classes = UPLOAD_PARSERS
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
+
+    def perform_update(self, serializer):
+        invoice = serializer.save()
+        # A paid invoice's payment follows it onto (or off) a budget line.
+        invoice.payments.exclude(budget_line=invoice.budget_line).update(budget_line=invoice.budget_line)
 
     @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
@@ -78,6 +123,7 @@ class InvoiceViewSet(FinanceViewSet):
                 reference=reference,
                 payment_method=method or invoice.payment_method,
                 invoice=invoice,
+                budget_line=invoice.budget_line,
                 created_by=request.user,
             )
             invoice.status, invoice.paid_on = Invoice.Status.PAID, paid_on
@@ -113,7 +159,9 @@ class AutoDraftViewSet(FinanceViewSet):
 
 
 class PaymentViewSet(FinanceViewSet):
-    queryset = Payment.objects.select_related("payment_method", "invoice", "paycheck")
+    queryset = Payment.objects.select_related(
+        "payment_method", "invoice", "paycheck", "budget_line__show", "budget_line__department"
+    )
     serializer_class = PaymentSerializer
 
     def perform_create(self, serializer):

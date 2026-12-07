@@ -34,6 +34,7 @@ export type NavIconName =
   | 'receipt'
   | 'card'
   | 'wallet'
+  | 'budget'
   | 'notes'
   | 'timeline'
   | 'tv'
@@ -240,6 +241,12 @@ const PATHS: Record<NavIconName, ReactNode> = {
     <>
       <rect x="2" y="5" width="20" height="14" rx="2" />
       <path d="M2 10h20M6 15h4" />
+    </>
+  ),
+  budget: (
+    <>
+      <path d="M12 3a9 9 0 1 0 9 9h-9z" />
+      <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
     </>
   ),
   wallet: (

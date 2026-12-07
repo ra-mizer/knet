@@ -238,6 +238,8 @@ export interface Invoice {
   paid_on: string | null
   payment_method: number | null
   payment_method_label: string | null
+  budget_line: number | null
+  budget_line_label: string | null
   document_id: number | null
   file_name: string | null
   archived: boolean
@@ -277,6 +279,25 @@ export interface OutgoingPayment {
   paycheck: number | null
   paycheck_person: number | null
   auto_draft: number | null
+  budget_line: number | null
+  budget_line_label: string | null
+}
+
+/** One line of a show's budget. Spent counts Outgoing payments assigned to it. */
+export interface BudgetLine {
+  id: number
+  show: number
+  show_name: string
+  /** Null for a show-wide line. */
+  department: number | null
+  department_name: string | null
+  name: string
+  label: string
+  amount: string
+  spent: string
+  remaining: string
+  payment_count: number
+  notes: string
 }
 
 export interface Deposit {

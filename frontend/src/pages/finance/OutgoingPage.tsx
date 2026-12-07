@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
 import type {
   AutoDraft,
+  BudgetLine,
   DraftFrequency,
   FinanceOverview,
   OutgoingKind,
@@ -11,7 +12,17 @@ import type {
   PaymentMethod,
 } from '../../types'
 import { ReceiptProgress } from '../documents/DocumentsPage'
-import { formErrors, MethodSelect, money, PayDialog, shortDate, Stat, todayIso, useDialog } from './shared'
+import {
+  BudgetLineSelect,
+  formErrors,
+  MethodSelect,
+  money,
+  PayDialog,
+  shortDate,
+  Stat,
+  todayIso,
+  useDialog,
+} from './shared'
 import { NavIcon } from '../../components/NavIcon'
 import './finance.css'
 
@@ -27,6 +38,7 @@ export function OutgoingPage() {
   const payments = useFetch<OutgoingPayment[]>('/finance/payments/')
   const drafts = useFetch<AutoDraft[]>('/finance/auto-drafts/')
   const methods = useFetch<PaymentMethod[]>('/finance/payment-methods/')
+  const budget = useFetch<BudgetLine[]>('/finance/budget/')
   // Receipts waiting to be reimbursed come with the overview.
   const overview = useFetch<FinanceOverview>('/finance/overview/')
   const [kind, setKind] = useState<OutgoingKind | 'all'>('all')
@@ -37,6 +49,7 @@ export function OutgoingPage() {
     params.get('add') === 'draft' ? null : undefined,
   )
   const [recording, setRecording] = useState<AutoDraft | null>(null)
+  const [budgeting, setBudgeting] = useState<OutgoingPayment | null>(null)
   const [error, setError] = useState('')
 
   const all = useMemo(() => payments.data ?? [], [payments.data])
@@ -142,6 +155,9 @@ export function OutgoingPage() {
                         )}
                         {payment.description && <span className="fin-sub">{payment.description}</span>}
                         {payment.reference && <span className="fin-sub">Ref. {payment.reference}</span>}
+                        {payment.budget_line_label && (
+                          <span className="fin-sub">Budget: {payment.budget_line_label}</span>
+                        )}
                       </td>
                       <td data-label="Type">{payment.kind_display}</td>
                       <td data-label="Paid with">{payment.payment_method_label ?? '—'}</td>
@@ -149,14 +165,19 @@ export function OutgoingPage() {
                         −{money(payment.amount)}
                       </td>
                       <td className="fin-actions">
-                        <button
-                          type="button"
-                          className="icon-button"
-                          onClick={() => undo(payment)}
-                          aria-label={`Delete payment to ${payment.payee}`}
-                        >
-                          ×
-                        </button>
+                        <span className="row-actions">
+                          <button type="button" className="text-button" onClick={() => setBudgeting(payment)}>
+                            Budget
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-button"
+                            onClick={() => undo(payment)}
+                            aria-label={`Delete payment to ${payment.payee}`}
+                          >
+                            ×
+                          </button>
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -294,9 +315,21 @@ export function OutgoingPage() {
       {addingPayment && (
         <PaymentDialog
           methods={methods.data ?? []}
+          budget={budget.data ?? []}
           onClose={() => setAddingPayment(false)}
           onSaved={() => {
             setAddingPayment(false)
+            payments.reload()
+          }}
+        />
+      )}
+      {budgeting && (
+        <PaymentBudgetDialog
+          payment={budgeting}
+          budget={budget.data ?? []}
+          onClose={() => setBudgeting(null)}
+          onSaved={() => {
+            setBudgeting(null)
             payments.reload()
           }}
         />
@@ -335,12 +368,78 @@ export function OutgoingPage() {
 
 interface PaymentDialogProps {
   methods: PaymentMethod[]
+  budget: BudgetLine[]
   onSaved: () => void
   onClose: () => void
 }
 
+interface PaymentBudgetDialogProps {
+  payment: OutgoingPayment
+  budget: BudgetLine[]
+  onSaved: () => void
+  onClose: () => void
+}
+
+/** Puts any payment (payroll and auto drafts included) on a budget line, or takes it off. */
+function PaymentBudgetDialog({ payment, budget, onSaved, onClose }: PaymentBudgetDialogProps) {
+  const dialogRef = useDialog()
+  const [line, setLine] = useState<number | null>(payment.budget_line)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      await api(`/finance/payments/${payment.id}/`, { method: 'PATCH', body: JSON.stringify({ budget_line: line }) })
+      onSaved()
+    } catch (err) {
+      setError(Object.values(formErrors(err))[0])
+      setSaving(false)
+    }
+  }
+
+  return (
+    <dialog ref={dialogRef} className="dialog dialog--narrow" onClose={onClose} aria-labelledby="payment-budget-title">
+      <form className="form" onSubmit={submit} noValidate>
+        <div className="dialog__header">
+          <h2 id="payment-budget-title">Budget line</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+        <p className="fin-pay-summary">
+          {money(payment.amount)} to {payment.payee} on {shortDate(payment.paid_on, true)}
+        </p>
+        {error && (
+          <p className="form__error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="form__grid">
+          <BudgetLineSelect lines={budget} value={line} onChange={setLine} />
+        </div>
+        {budget.length === 0 && (
+          <p className="form__hint">
+            No budget lines yet. Add them under <Link to="/finance/budget">Budget</Link>.
+          </p>
+        )}
+        <div className="inline-form__actions">
+          <button type="submit" className="button" disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </button>
+          <button type="button" className="button button--secondary" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
+}
+
 /** A one-off payment that isn't an invoice, paycheck or auto draft. */
-function PaymentDialog({ methods, onSaved, onClose }: PaymentDialogProps) {
+function PaymentDialog({ methods, budget, onSaved, onClose }: PaymentDialogProps) {
   const dialogRef = useDialog()
   const [form, setForm] = useState({
     paid_on: todayIso(),
@@ -351,6 +450,7 @@ function PaymentDialog({ methods, onSaved, onClose }: PaymentDialogProps) {
     reference: '',
   })
   const [method, setMethod] = useState<number | null>(null)
+  const [line, setLine] = useState<number | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const set = (name: keyof typeof form, value: string) => setForm({ ...form, [name]: value })
@@ -360,7 +460,10 @@ function PaymentDialog({ methods, onSaved, onClose }: PaymentDialogProps) {
     setSaving(true)
     setErrors({})
     try {
-      await api('/finance/payments/', { method: 'POST', body: JSON.stringify({ ...form, payment_method: method }) })
+      await api('/finance/payments/', {
+        method: 'POST',
+        body: JSON.stringify({ ...form, payment_method: method, budget_line: line }),
+      })
       onSaved()
     } catch (err) {
       setErrors(formErrors(err))
@@ -421,6 +524,7 @@ function PaymentDialog({ methods, onSaved, onClose }: PaymentDialogProps) {
             <span>Reference</span>
             <input value={form.reference} onChange={(e) => set('reference', e.target.value)} autoComplete="off" />
           </label>
+          <BudgetLineSelect lines={budget} value={line} onChange={setLine} />
           <label className="form__field form__span">
             <span>What for</span>
             <input value={form.description} onChange={(e) => set('description', e.target.value)} autoComplete="off" />

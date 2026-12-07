@@ -752,3 +752,35 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
+/* Budget */
+
+.fin-budget-department select {
+  min-width: 14rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--knet-gray-300);
+  border-radius: var(--radius);
+  background: var(--knet-white);
+}
+
+.fin-budget-bar {
+  display: block;
+  width: 100%;
+  min-width: 5rem;
+  height: 0.5rem;
+  margin-top: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--knet-gray-300);
+}
+
+.fin-budget-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--knet-success);
+}
+
+.fin-budget-bar--over .fin-budget-bar__fill {
+  background: var(--knet-red);
+}

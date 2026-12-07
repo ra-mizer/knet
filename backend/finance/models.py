@@ -13,7 +13,9 @@ from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
+from accounts.models import Department
 from documents.models import Document
+from shows.models import Show
 
 POSITIVE = [MinValueValidator(Decimal("0.01"))]
 
@@ -57,6 +59,32 @@ class PaymentMethod(models.Model):
         return f"{self.name} ending {self.last_digits}" if self.last_digits else self.name
 
 
+class BudgetLine(models.Model):
+    """One line of a show's budget: what a department plans to spend on something.
+
+    Every show has its own budget (its lines). Spending is counted from Outgoing
+    payments assigned to the line.
+    """
+
+    show = models.ForeignKey(Show, on_delete=models.CASCADE, related_name="budget_lines")
+    # No department: a show-wide line (e.g. insurance, contingency).
+    department = models.ForeignKey(
+        Department, null=True, blank=True, on_delete=models.SET_NULL, related_name="budget_lines"
+    )
+    name = models.CharField("line item", max_length=150, help_text="e.g. Camera rentals")
+    amount = money_field(verbose_name="budgeted", validators=[MinValueValidator(0)])
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["show__name", models.F("department__name").asc(nulls_first=True), "name"]
+
+    def __str__(self):
+        department = self.department.name if self.department_id else "Show-wide"
+        return f"{self.show}: {department}, {self.name}"
+
+
 class Invoice(models.Model):
     """A bill from a vendor that the production owes."""
 
@@ -74,6 +102,9 @@ class Invoice(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNPAID)
     paid_on = models.DateField(null=True, blank=True)
     payment_method = models.ForeignKey(PaymentMethod, null=True, blank=True, on_delete=models.SET_NULL)
+    budget_line = models.ForeignKey(
+        BudgetLine, null=True, blank=True, on_delete=models.SET_NULL, related_name="invoices", verbose_name="budget line"
+    )
     # The invoice itself, filed under Documents > Invoices.
     document = models.ForeignKey(Document, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     archived = models.BooleanField(default=False)
@@ -226,6 +257,9 @@ class Payment(models.Model):
     )
     auto_draft = models.ForeignKey(
         AutoDraft, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments"
+    )
+    budget_line = models.ForeignKey(
+        BudgetLine, null=True, blank=True, on_delete=models.SET_NULL, related_name="payments", verbose_name="budget line"
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"

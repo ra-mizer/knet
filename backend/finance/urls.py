@@ -5,6 +5,7 @@ from . import views
 
 router = DefaultRouter()
 router.register("payment-methods", views.PaymentMethodViewSet)
+router.register("budget", views.BudgetLineViewSet, basename="budget")
 router.register("invoices", views.InvoiceViewSet)
 router.register("auto-drafts", views.AutoDraftViewSet)
 router.register("payments", views.PaymentViewSet)

@@ -74,6 +74,17 @@
   color: var(--knet-gray-600);
 }
 
+.staff-tile__archived {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--knet-gray-600);
+}
+
+.directory__view {
+  margin-bottom: 1rem;
+}
+
 .staff-tile__actions {
   display: flex;
   align-items: center;

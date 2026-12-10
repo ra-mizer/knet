@@ -40,6 +40,27 @@ const REPLACES: [string, string, string, string, NavIconName][] = [
     'receipt',
   ],
   [
+    'Money tracked across bank logins, inboxes and spreadsheets',
+    'Invoices, vendor payments, deposits and auto drafts live in different places, so nobody sees the whole picture or what’s due next.',
+    'A private Finance department',
+    'Money in and out, invoices, scheduled auto drafts and a finance calendar of what’s due, open only to Finance and managers. Card and account numbers are never stored, only their last four digits.',
+    'dollar',
+  ],
+  [
+    'Payroll run from a spreadsheet and a checkbook',
+    'Rates, days worked, reimbursements and check numbers sit in separate files, and it’s hard to tell who has been paid.',
+    'Payroll with printable checks',
+    'Each person’s pay rate and paychecks, with their receipts added as reimbursements. Finance prints numbered payroll checks with employee and company stubs on standard 8½ × 11 check paper, and a check register shows every check month by month, paid or unpaid.',
+    'wallet',
+  ],
+  [
+    'Budgets checked after the money is spent',
+    'Spending is added up at the end of the week, so a department is over budget before anyone knows.',
+    'Live budgets for every show',
+    'A budget for each show, or all shows together, filterable by department. Payments and invoices are tied to budget lines, so budgeted, spent and remaining update on their own, and anything over budget shows in red.',
+    'budget',
+  ],
+  [
     'Permits and insurance that lapse unnoticed',
     'An expired permit or certificate can shut down a shoot day, and expiry dates sit in a drawer.',
     'Documents with expiry alerts',
@@ -49,8 +70,8 @@ const REPLACES: [string, string, string, string, NavIconName][] = [
   [
     'Talent travel buried in email',
     'Flights, hotels, agents and needs for each creator are spread across inboxes and attachments.',
-    'An influencer roster',
-    'Each creator’s contacts, agent, needs, flights, hotels and schedule on one profile, in a sortable table.',
+    'A cast and talent roster',
+    'Each influencer’s, actor’s or other performer’s type of talent, contacts, agent, needs, flights, hotels and schedule on one profile, in a sortable table.',
     'star',
   ],
   [
@@ -64,7 +85,7 @@ const REPLACES: [string, string, string, string, NavIconName][] = [
     'Supplies tracked on clipboards, or in someone’s head',
     'Nobody knows what’s in the pod, what’s run out or what expired, so the same things get bought twice.',
     'A company-wide inventory',
-    'Every item by department, with quantities, storage spots, expiration dates, linked receipts and serial numbers for gear. Out-of-stock items stand out.',
+    'Every item by department, with quantities, storage spots and linked receipts. Supplies are flagged before they expire; gear keeps its brand, model, serial numbers, asset tag and warranty date. Out-of-stock items stand out, and anything deleted can be restored.',
     'layers',
   ],
   [
@@ -95,8 +116,7 @@ const FUTURE: [string, string, NavIconName][] = [
   ['CrewFinder: live crew tracking', 'See where crew are on a map during the shoot, with opt-in sharing that switches off when a shift ends.', 'locate'],
   ['Shift handovers', 'A handover log for round-the-clock shoots: what happened, what’s pending and who’s on next, read before every shift.', 'notes'],
   ['Clock-in / clock-out system for staff', 'Staff clock in and out from their phone, giving payroll accurate hours to work from; turnaround and overtime are tracked and flagged automatically.', 'clock'],
-  ['Budget tracking', 'Spending from receipts and invoices measured against each department’s budget as the shoot goes.', 'wallet'],
-  ['Payments and payroll exports', 'Pay reimbursements and export hours to payroll providers, instead of re-keying them.', 'card'],
+  ['Direct deposit and payroll exports', 'Pay crew by direct deposit and send hours and pay to payroll providers, instead of printing checks or re-keying them.', 'card'],
   ['Offline mode', 'Schedules, contacts and documents stay readable on remote locations with no signal, and sync when back online.', 'wifiOff'],
   ['Calendar sync', 'Each person’s shifts appear in Google Calendar or Outlook and update when the schedule changes.', 'calendar'],
   ['Multi-production dashboard', 'A studio-level view across several productions at once, with crew and resources shared between them.', 'monitor'],
@@ -312,8 +332,9 @@ export function InvestorPage() {
             <p>
               In beta testing, after an alpha trial with real crew: Staff Hub, schedule and block scheduling, call
               sheets, tasks, department pages with Culinary menus and shopping lists, Security incident reports with
-              photo and video evidence and manager alerts, a private Finance department, shows, the Challenge Planner,
-              company inventory, meeting notes, directory, influencer roster, locations and resources, documents, crew
+              photo and video evidence and manager alerts, a private Finance department (payroll with printable checks,
+              budgets for every show, invoices, money in and out), shows, the Challenge Planner, company inventory with
+              expiry and warranty tracking, meeting notes, directory, cast/talent roster, locations and resources, documents, crew
               paperwork and receipt submission, email-verified sign-up and Slack notifications.
             </p>
             <p>

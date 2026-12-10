@@ -6,12 +6,12 @@ import { CulinaryShell } from './CulinaryShell'
 
 /** Everyone on the project with a food allergy: staff and crew from the
  *  Directory, and influencers. People add their own on their Account page;
- *  managers add them in the Directory and on influencer profiles. */
+ *  managers add them in the Directory and on Cast/Talent profiles. */
 export function FoodAllergiesPage() {
   return (
     <CulinaryShell
       title="Food allergies"
-      subtitle="Culinary · Staff, crew and influencers"
+      subtitle="Culinary · Staff, crew and cast/talent"
       actions={() => (
         <button type="button" className="button button--secondary" onClick={() => window.print()}>
           Print
@@ -25,7 +25,7 @@ export function FoodAllergiesPage() {
 
 /** Who they are: their job and department, or the show for an influencer. */
 function describe(person: FoodAllergyPerson) {
-  if (person.kind === 'influencer') return ['Influencer', person.show_name].filter(Boolean).join(' · ')
+  if (person.kind === 'influencer') return [person.role_display, person.show_name].filter(Boolean).join(' · ')
   return [person.title || person.role_display, person.department_name, person.is_active_crew ? 'Crew' : null]
     .filter(Boolean)
     .join(' · ')

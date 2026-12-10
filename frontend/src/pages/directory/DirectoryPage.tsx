@@ -15,7 +15,10 @@ const UNASSIGNED = 'Unassigned'
 
 export function DirectoryPage() {
   const { user } = useAuth()
-  const people = useFetch<User[]>('/users/')
+  // The roster, or (Directors, Assistants and Site Managers) the staff archive.
+  const [view, setView] = useState<'roster' | 'archive'>('roster')
+  const archive = view === 'archive'
+  const people = useFetch<User[]>(archive ? '/users/?archived=1' : '/users/')
   const departments = useFetch<Department[]>('/departments/')
   const [search, setSearch] = useState('')
   const [departmentFilter, setDepartmentFilter] = useState('')
@@ -70,6 +73,21 @@ export function DirectoryPage() {
     people.reload()
   }
 
+  const handleArchive = async (person: User) => {
+    const name = `${person.first_name} ${person.last_name}`.trim()
+    if (!window.confirm(`Move ${name} off the roster and into the staff archive? You can restore them any time.`)) return
+    await api(`/users/${person.id}/archive/`, { method: 'POST' })
+    setNotice(`${name} was moved to the staff archive.`)
+    people.reload()
+  }
+
+  const handleRestore = async (person: User) => {
+    const name = `${person.first_name} ${person.last_name}`.trim()
+    await api(`/users/${person.id}/restore/`, { method: 'POST' })
+    setNotice(`${name} is back on the roster.`)
+    people.reload()
+  }
+
   const total = people.data?.length ?? 0
   const shown = groups.reduce((count, [, members]) => count + members.length, 0)
   const filtered = search || departmentFilter || roleFilter
@@ -82,9 +100,9 @@ export function DirectoryPage() {
             <NavIcon name="contacts" />
             Directory
           </h1>
-          <p className="subtitle">All staff and crew</p>
+          <p className="subtitle">{archive ? 'Staff archive: people no longer on the roster' : 'All staff and crew'}</p>
         </div>
-        {manager && assignableRoles.length > 0 && (
+        {manager && assignableRoles.length > 0 && !archive && (
           <button type="button" className="button" onClick={() => setEditing(null)}>
             + Add staff member
           </button>
@@ -96,6 +114,29 @@ export function DirectoryPage() {
         <p className="notice notice--success" role="status">
           {notice}
         </p>
+      )}
+
+      {manager && (
+        <div className="segmented directory__view" role="group" aria-label="Show">
+          {(
+            [
+              ['roster', 'Roster'],
+              ['archive', 'Archive'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => {
+                setView(value)
+                setNotice('')
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="filters" role="search">
@@ -132,7 +173,7 @@ export function DirectoryPage() {
         </label>
       </div>
 
-      {people.loading && !people.data && <p className="loading">Loading directory…</p>}
+      {people.loading && !people.data && <p className="loading">{archive ? 'Loading the archive…' : 'Loading directory…'}</p>}
       {people.error && !people.data && <p className="form__error">Couldn’t load the directory.</p>}
 
       {people.data && (
@@ -143,7 +184,13 @@ export function DirectoryPage() {
 
       {people.data && groups.length === 0 && (
         <div className="tile">
-          <p className="muted">{filtered ? 'No one matches those filters.' : 'No one has been added yet.'}</p>
+          <p className="muted">
+            {filtered
+              ? 'No one matches those filters.'
+              : archive
+                ? 'No one is in the archive. Archive someone from the roster to move them here.'
+                : 'No one has been added yet.'}
+          </p>
         </div>
       )}
 
@@ -160,6 +207,8 @@ export function DirectoryPage() {
                   key={person.id}
                   person={person}
                   onEdit={manageable ? () => setEditing(person) : undefined}
+                  onArchive={manageable && !archive ? () => handleArchive(person) : undefined}
+                  onRestore={manageable && archive ? () => handleRestore(person) : undefined}
                   onRemove={manageable && isSiteManager(user) ? () => handleRemove(person) : undefined}
                   onRequestRemoval={manageable && !isSiteManager(user) ? () => setRequesting(person) : undefined}
                 />

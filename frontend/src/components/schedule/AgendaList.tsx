@@ -21,7 +21,7 @@ export function AgendaList({ events, timeZone, eventHref, selectedId }: AgendaLi
             <Link to={eventHref(event)} className="agenda__title">
               {event.title}
             </Link>
-            {event.event_type === 'influencer' && <span className="badge badge--influencer">Influencer</span>}
+            {event.event_type === 'influencer' && <span className="badge badge--influencer">Cast/Talent</span>}
             {event.event_type === 'support' && <span className="badge badge--support">Support</span>}
             {(event.location || event.department_name) && (
               <span className="agenda__meta">

@@ -398,7 +398,7 @@ function ChallengeForm({ challenge }: { challenge: Challenge | null }) {
           {form.participants.length > 0 && <span className="muted"> · {form.participants.length} picked</span>}
         </legend>
         {influencers.loading && !influencers.data ? (
-          <p className="muted">Loading influencers…</p>
+          <p className="muted">Loading cast/talent…</p>
         ) : people.length ? (
           <div className="event-people challenge-form__people">
             {people.map((person) => (
@@ -413,7 +413,7 @@ function ChallengeForm({ challenge }: { challenge: Challenge | null }) {
             ))}
           </div>
         ) : (
-          <p className="muted">No active influencers on the roster.</p>
+          <p className="muted">No active cast/talent on the roster.</p>
         )}
         {error('participants')}
       </fieldset>

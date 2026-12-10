@@ -38,7 +38,7 @@ export function ShowDetails({ show }: { show: Show }) {
         </dd>
       </div>
       <div>
-        <dt>Influencers</dt>
+        <dt>Cast/Talent</dt>
         <dd>
           {show.influencer_count ? (
             <Link to={`/influencers?show=${show.id}`}>{show.influencer_count} on the roster</Link>

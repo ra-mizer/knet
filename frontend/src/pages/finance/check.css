@@ -1,0 +1,301 @@
+/* A payroll check on letter paper (8.5 × 11 in): the check in the top third,
+   then two stubs, the layout of standard three-part voucher check stock. */
+
+.check-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 8.5in;
+  margin: 0 auto 1rem;
+}
+
+.check-toolbar__buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.check-toolbar__hint,
+.check-toolbar .notice,
+.check-toolbar .form__error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.check-print {
+  overflow-x: auto;
+}
+
+.check-preview-label {
+  max-width: 8.5in;
+  margin: 0 auto 0.5rem;
+  font-weight: 600;
+}
+
+.check-sheet {
+  box-sizing: border-box;
+  width: 8.5in;
+  height: 11in;
+  margin: 0 auto;
+  padding: 0;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11pt;
+  display: grid;
+  grid-template-rows: 3.5in 3.75in 3.75in;
+  position: relative;
+}
+
+/* Scissors at the left end of each dashed perforation line, pointing along it. */
+.check-cut {
+  position: absolute;
+  left: 0.12in;
+  transform: translateY(-50%);
+  padding: 0 0.04in;
+  background: #fff;
+  color: #555;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif;
+  font-size: 13pt;
+  line-height: 1;
+}
+
+.check-cut--first {
+  top: 3.5in;
+}
+
+.check-cut--second {
+  top: 7.25in;
+}
+
+.check,
+.check-stub {
+  box-sizing: border-box;
+  padding: 0.35in 0.45in;
+  overflow: hidden;
+}
+
+/* Perforation guides between the three parts. */
+.check,
+.check-stub:not(:last-child) {
+  border-bottom: 1px dashed #888;
+}
+
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18in;
+}
+
+.check__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.check__payer {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.check__payer strong {
+  font-size: 13pt;
+}
+
+.check__payer span {
+  font-size: 9.5pt;
+}
+
+.check__number {
+  font-weight: bold;
+}
+
+.check__date {
+  align-self: flex-end;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  border-bottom: 1px solid #000;
+  min-width: 2in;
+  justify-content: space-between;
+}
+
+.check__date span,
+.check__label {
+  font-size: 8.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.check__payee-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.check__payee {
+  flex: 1;
+  border-bottom: 1px solid #000;
+  font-size: 12.5pt;
+  padding-left: 0.1in;
+}
+
+.check__amount {
+  border: 1.5px solid #000;
+  padding: 0.04in 0.12in;
+  min-width: 1.3in;
+  text-align: right;
+  font-weight: bold;
+  font-family: "Courier New", monospace;
+}
+
+.check__words {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 1px solid #000;
+  padding-left: 0.1in;
+}
+
+.check__words span:first-child {
+  flex: 1;
+}
+
+.check__dollars {
+  font-size: 9pt;
+  text-transform: uppercase;
+}
+
+.check__bank {
+  margin: 0;
+  font-size: 9pt;
+}
+
+.check__bottom {
+  margin-top: auto;
+  display: flex;
+  gap: 0.5in;
+  align-items: flex-end;
+}
+
+.check__memo {
+  flex: 1;
+  display: flex;
+  gap: 0.4rem;
+  align-items: baseline;
+  border-bottom: 1px solid #000;
+  font-size: 10pt;
+}
+
+.check__signature {
+  width: 2.8in;
+  border-top: 1px solid #000;
+  padding-top: 0.03in;
+  margin-top: 0.3in;
+}
+
+.check-stub {
+  font-size: 9.5pt;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12in;
+}
+
+.check-stub__header {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1.5px solid #000;
+  padding-bottom: 0.04in;
+}
+
+.check-stub__facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.1in;
+  margin: 0;
+}
+
+.check-stub__facts dt {
+  font-size: 7.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.check-stub__facts dd {
+  margin: 0;
+}
+
+.check-stub__lines {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.check-stub__lines th,
+.check-stub__lines td {
+  text-align: left;
+  padding: 0.02in 0.05in;
+  border-bottom: 1px solid #ccc;
+}
+
+.check-stub__lines thead th {
+  font-size: 7.5pt;
+  text-transform: uppercase;
+  border-bottom: 1px solid #000;
+}
+
+.check-stub__lines tfoot th,
+.check-stub__lines tfoot td {
+  border-top: 1.5px solid #000;
+  border-bottom: none;
+}
+
+.check-stub__lines .check-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.check-stub__notes {
+  margin: 0;
+}
+
+/* Every stylesheet is bundled together, so these rules only touch the page
+   when it is showing a check (:has), and the zero margins use a named page. */
+@media print {
+  @page check {
+    size: letter portrait;
+    margin: 0;
+  }
+
+  body:has(.check-print) .trial-banner,
+  body:has(.check-print) .site-header,
+  body:has(.check-print) .site-nav,
+  body:has(.check-print) .sub-nav,
+  body:has(.check-print) .site-footer,
+  body:has(.check-print) .skip-link,
+  .check-print .no-print {
+    display: none !important;
+  }
+
+  body:has(.check-print),
+  .site-main:has(.check-print),
+  .site-main:has(.check-print) > .container,
+  .check-print {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+    width: auto !important;
+    background: #fff !important;
+  }
+
+  .check-print {
+    overflow: visible;
+  }
+
+  .check-sheet {
+    page: check;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+}

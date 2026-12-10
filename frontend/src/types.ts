@@ -356,6 +356,8 @@ export interface Paycheck {
   payment_method: number | null
   payment_method_label: string | null
   notes: string
+  /** For paychecks paid by printed check. */
+  check_number: string
 }
 
 /** A row in the staff pay table. */
@@ -597,9 +599,49 @@ export const INFLUENCER_PLATFORMS: { value: Exclude<InfluencerPlatform, ''>; lab
 ]
 
 /** Roster tile data. */
+export type TalentType =
+  | 'influencer'
+  | 'actor'
+  | 'singer'
+  | 'musician'
+  | 'dancer'
+  | 'comedian'
+  | 'host'
+  | 'contestant'
+  | 'athlete'
+  | 'model'
+  | 'chef'
+  | 'voice'
+  | 'magician'
+  | 'other'
+
+/** Types of cast/talent, in the order the form offers them. (Mirrors the server.) */
+export const TALENT_TYPES: { value: TalentType; label: string }[] = [
+  { value: 'influencer', label: 'Influencer' },
+  { value: 'actor', label: 'Actor' },
+  { value: 'singer', label: 'Singer' },
+  { value: 'musician', label: 'Musician' },
+  { value: 'dancer', label: 'Dancer' },
+  { value: 'comedian', label: 'Comedian' },
+  { value: 'host', label: 'Host / Presenter' },
+  { value: 'contestant', label: 'Contestant' },
+  { value: 'athlete', label: 'Athlete' },
+  { value: 'model', label: 'Model' },
+  { value: 'chef', label: 'Chef' },
+  { value: 'voice', label: 'Voice artist' },
+  { value: 'magician', label: 'Magician' },
+  { value: 'other', label: 'Other' },
+]
+
+/** A Cast/Talent member (named Influencer in the code and API, for existing links and data). */
 export interface InfluencerSummary {
   id: number
   name: string
+  talent_type: TalentType
+  /** What "Other" means for them, e.g. "Stunt performer". */
+  talent_type_other: string
+  /** Their type as shown: the type's name, or what was entered for Other. */
+  talent_label: string
   handle: string
   platform: InfluencerPlatform
   platform_display: string

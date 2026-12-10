@@ -5,7 +5,9 @@ from django.test import TestCase
 
 from accounts.models import Department, User
 from challenges.models import Challenge
+from finance.models import BudgetLine, Payment
 from inventory.models import InventoryItem
+from shows.models import Show
 from vehicles.models import Vehicle
 
 
@@ -41,3 +43,17 @@ class LoadSampleDataTests(TestCase):
         self.assertEqual(Vehicle.objects.get(pk=van.pk).storage_location, "Somewhere else")
         call_command("load_sample_data", "--update", stdout=StringIO())
         self.assertEqual(Vehicle.objects.get(pk=van.pk).storage_location, original)
+
+    def test_budget_needs_its_show_and_loads_once(self):
+        call_command("load_sample_data", stdout=StringIO())
+        self.assertFalse(BudgetLine.objects.exists())  # No show on this site: skipped, not invented.
+
+        Show.objects.create(name="Battle House Live", description="x")
+        call_command("load_sample_data", stdout=StringIO())
+        lines, payments = BudgetLine.objects.count(), Payment.objects.count()
+        self.assertGreater(lines, 10)
+        self.assertTrue(BudgetLine.objects.filter(department__isnull=True).exists())
+        self.assertTrue(Payment.objects.exists())
+        self.assertFalse(Payment.objects.exclude(reference="Sample data").exists())
+        call_command("load_sample_data", stdout=StringIO())
+        self.assertEqual((BudgetLine.objects.count(), Payment.objects.count()), (lines, payments))

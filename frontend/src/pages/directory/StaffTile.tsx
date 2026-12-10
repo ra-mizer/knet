@@ -9,9 +9,12 @@ interface StaffTileProps {
   onRemove?: () => void
   /** Directors and Assistants ask a Site Manager instead of deleting. */
   onRequestRemoval?: () => void
+  /** Move off the roster into the staff archive, or back again. */
+  onArchive?: () => void
+  onRestore?: () => void
 }
 
-export function StaffTile({ person, onEdit, onRemove, onRequestRemoval }: StaffTileProps) {
+export function StaffTile({ person, onEdit, onRemove, onRequestRemoval, onArchive, onRestore }: StaffTileProps) {
   const name = `${person.first_name} ${person.last_name}`.trim()
   // The API only includes emergency contact fields for Directors, Assistants and
   // Site Managers (and the person themselves).
@@ -28,17 +31,37 @@ export function StaffTile({ person, onEdit, onRemove, onRequestRemoval }: StaffT
             {person.role_display}
             {person.department_name ? ` · ${person.department_name}` : ''}
           </p>
+          {person.archived_at && (
+            <p className="staff-tile__archived">
+              Archived {new Date(person.archived_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+            </p>
+          )}
           {person.is_department_head && (
             <p className="staff-tile__head-of">
               Department head · {person.head_of_department_name ?? 'No department listed'}
             </p>
           )}
         </div>
-        {(onEdit || onRemove || onRequestRemoval) && (
+        {(onEdit || onRemove || onRequestRemoval || onArchive || onRestore) && (
           <div className="staff-tile__actions">
             {onEdit && (
               <button type="button" className="text-button" onClick={onEdit} aria-label={`Edit ${name}`}>
                 Edit
+              </button>
+            )}
+            {onArchive && (
+              <button type="button" className="text-button" onClick={onArchive} aria-label={`Archive ${name}`}>
+                Archive
+              </button>
+            )}
+            {onRestore && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={onRestore}
+                aria-label={`Restore ${name} to the roster`}
+              >
+                Restore
               </button>
             )}
             {onRequestRemoval && (

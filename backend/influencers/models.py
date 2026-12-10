@@ -4,7 +4,25 @@ from django.db import models
 
 
 class Influencer(models.Model):
-    """An influencer / content creator on the project."""
+    """A cast or talent member on the project (the Cast/Talent roster): an
+    influencer, actor, singer, host and so on. The model keeps its original
+    name, Influencer, so existing data, links and imports keep working."""
+
+    class TalentType(models.TextChoices):
+        INFLUENCER = "influencer", "Influencer"
+        ACTOR = "actor", "Actor"
+        SINGER = "singer", "Singer"
+        MUSICIAN = "musician", "Musician"
+        DANCER = "dancer", "Dancer"
+        COMEDIAN = "comedian", "Comedian"
+        HOST = "host", "Host / Presenter"
+        CONTESTANT = "contestant", "Contestant"
+        ATHLETE = "athlete", "Athlete"
+        MODEL = "model", "Model"
+        CHEF = "chef", "Chef"
+        VOICE = "voice", "Voice artist"
+        MAGICIAN = "magician", "Magician"
+        OTHER = "other", "Other"
 
     class Platform(models.TextChoices):
         INSTAGRAM = "instagram", "Instagram"
@@ -15,6 +33,11 @@ class Influencer(models.Model):
         OTHER = "other", "Other"
 
     name = models.CharField(max_length=150, unique=True)
+    talent_type = models.CharField(
+        "type of talent", max_length=12, choices=TalentType.choices, default=TalentType.INFLUENCER
+    )
+    # What "Other" means for this person, e.g. "Stunt performer".
+    talent_type_other = models.CharField("other type of talent", max_length=60, blank=True)
     handle = models.CharField(max_length=100, blank=True, help_text="Social handle, without the @.")
     platform = models.CharField(max_length=15, choices=Platform.choices, blank=True)
     photo = models.ImageField(upload_to="influencers/", blank=True)
@@ -47,9 +70,18 @@ class Influencer(models.Model):
 
     class Meta:
         ordering = ["name"]
+        verbose_name = "cast/talent member"
+        verbose_name_plural = "cast/talent"
 
     def __str__(self):
         return self.name
+
+    @property
+    def talent_label(self):
+        """Their type of talent as shown: e.g. "Actor", or what they entered for Other."""
+        if self.talent_type == self.TalentType.OTHER and self.talent_type_other.strip():
+            return self.talent_type_other.strip()
+        return self.get_talent_type_display()
 
 
 class InfluencerNote(models.Model):

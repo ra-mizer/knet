@@ -214,6 +214,8 @@ class Paycheck(models.Model):
     paid_on = models.DateField(null=True, blank=True)
     payment_method = models.ForeignKey(PaymentMethod, null=True, blank=True, on_delete=models.SET_NULL)
     notes = models.CharField(max_length=255, blank=True)
+    # For paychecks paid by printed check (Payroll > Draft check). Unique when set.
+    check_number = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -233,6 +235,14 @@ class Paycheck(models.Model):
     @property
     def total(self):
         return self.wages + self.adjustment + self.reimbursements
+
+    FIRST_CHECK_NUMBER = 1001
+
+    @classmethod
+    def next_check_number(cls):
+        """One more than the highest numeric check number used so far."""
+        numbers = [int(n) for n in cls.objects.exclude(check_number="").values_list("check_number", flat=True) if n.isdigit()]
+        return str(max(numbers) + 1 if numbers else cls.FIRST_CHECK_NUMBER)
 
 
 class Payment(models.Model):

@@ -66,13 +66,14 @@ class UserSerializer(serializers.ModelSerializer):
             "allergies",
             "food_allergies",
             "is_active_crew",
+            "archived_at",
             "email_verified",
             "date_joined",
             "last_login",
             "slack_status",
             "password",
         ]
-        read_only_fields = ["profile_picture", "email_verified", "date_joined", "last_login"]
+        read_only_fields = ["profile_picture", "archived_at", "email_verified", "date_joined", "last_login"]
         extra_kwargs = {
             # Uniqueness is checked in validate_email, with clearer messages.
             "email": {"validators": []},

@@ -9,7 +9,7 @@ import { ShowEditor } from './ShowsPage'
 import { NavIcon } from '../../components/NavIcon'
 import './shows.css'
 
-/** One show: its details, people and the influencers on it. */
+/** One show: its details, people and the cast/talent on it. */
 export function ShowPage() {
   const { id } = useParams()
   const { user } = useAuth()
@@ -59,8 +59,8 @@ export function ShowPage() {
       </div>
 
       <div className="tile show-page__influencers">
-        <h2>Influencers on this show</h2>
-        {roster.loading && !roster.data && <p className="loading">Loading influencers…</p>}
+        <h2>Cast/Talent on this show</h2>
+        {roster.loading && !roster.data && <p className="loading">Loading cast/talent…</p>}
         {roster.data && influencers.length === 0 && <p className="muted">No influencers are on this show yet.</p>}
         {influencers.length > 0 && (
           <table className="data-table fin-table">

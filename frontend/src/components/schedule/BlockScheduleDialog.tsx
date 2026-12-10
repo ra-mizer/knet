@@ -49,7 +49,7 @@ const SHIFTS: { label: string; start: string; end: string }[] = [
 const TYPES: { value: EventType; label: string }[] = [
   { value: 'staff', label: 'Staff' },
   { value: 'production', label: 'Production' },
-  { value: 'influencer', label: 'Influencer' },
+  { value: 'influencer', label: 'Cast/Talent' },
   { value: 'support', label: 'Support' },
   { value: 'other', label: 'Other' },
 ]

@@ -512,3 +512,48 @@ class EmailChangeTests(APITestCase):
         self.user.refresh_from_db()
         self.assertEqual((self.user.email, self.user.slack_user_id), ("fixed@test.com", ""))
         self.assertIsNone(self.user.email_changed_at)
+
+
+class StaffArchiveTests(APITestCase):
+    def setUp(self):
+        self.manager = make_user("sm@test.com", User.Role.SITE_MANAGER)
+        self.director = make_user("dir@test.com", User.Role.DIRECTOR)
+        self.staff = make_user("staff@test.com", User.Role.STAFF, is_active_crew=True)
+
+    def roster(self, viewer, archived=False):
+        self.client.force_authenticate(viewer)
+        return self.client.get("/api/users/" + ("?archived=1" if archived else ""))
+
+    def emails(self, response):
+        return {person["email"] for person in response.data}
+
+    def test_archiving_moves_someone_off_the_roster_and_into_the_archive(self):
+        self.client.force_authenticate(self.director)
+        response = self.client.post(f"/api/users/{self.staff.pk}/archive/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(response.data["archived_at"])
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.is_archived)
+        self.assertFalse(self.staff.is_active_crew)
+        self.assertTrue(self.staff.is_active)  # The account is kept.
+        self.assertNotIn("staff@test.com", self.emails(self.roster(self.director)))
+        self.assertEqual(self.emails(self.roster(self.director, archived=True)), {"staff@test.com"})
+
+    def test_restoring_puts_them_back_on_the_roster(self):
+        self.client.force_authenticate(self.director)
+        self.client.post(f"/api/users/{self.staff.pk}/archive/")
+        response = self.client.post(f"/api/users/{self.staff.pk}/restore/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["archived_at"])
+        self.assertIn("staff@test.com", self.emails(self.roster(self.director)))
+        self.assertEqual(self.roster(self.director, archived=True).data, [])
+
+    def test_staff_cannot_archive_or_see_the_archive(self):
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(self.client.post(f"/api/users/{self.director.pk}/archive/").status_code, 403)
+        self.assertEqual(self.roster(self.staff, archived=True).status_code, 403)
+
+    def test_managers_cannot_archive_themselves_or_accounts_above_them(self):
+        self.client.force_authenticate(self.director)
+        self.assertEqual(self.client.post(f"/api/users/{self.director.pk}/archive/").status_code, 403)
+        self.assertEqual(self.client.post(f"/api/users/{self.manager.pk}/archive/").status_code, 403)

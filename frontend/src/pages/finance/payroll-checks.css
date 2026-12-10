@@ -1,0 +1,103 @@
+/* Payroll checks: a sidebar of months beside the selected month's checks. */
+
+.checks-layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.checks-sidebar {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.checks-sidebar h2,
+.checks-main__title {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.checks-main {
+  display: grid;
+  gap: 1rem;
+}
+
+.checks-sidebar__filters {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.checks-sidebar__filters select {
+  width: 100%;
+}
+
+.checks-months {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.checks-month {
+  display: grid;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.checks-month:hover {
+  background: var(--knet-gray-100, #f3f4f6);
+}
+
+.checks-month.is-active {
+  border-color: var(--knet-gray-300, #d1d5db);
+  background: var(--knet-gray-100, #f3f4f6);
+  font-weight: 600;
+}
+
+.checks-month__now {
+  font-weight: 400;
+  color: var(--knet-gray-600, #4b5563);
+}
+
+.checks-month__meta {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--knet-gray-600, #4b5563);
+}
+
+.checks-month__unpaid {
+  color: #b45309;
+}
+
+@media (max-width: 800px) {
+  .checks-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .checks-sidebar {
+    position: static;
+  }
+
+  .checks-months {
+    max-height: 16rem;
+  }
+}
+
+@media print {
+  .checks-layout {
+    display: block;
+  }
+}

@@ -69,7 +69,7 @@ export function WeekPreview({ events, weekStart, today, timeZone, ownScheduleOnl
         })}
       </ol>
       <p className="legend">
-        <span className="legend__item legend__item--influencer">Influencer event</span>
+        <span className="legend__item legend__item--influencer">Cast/Talent event</span>
         {!ownScheduleOnly && <span className="legend__item legend__item--mine">Yours</span>}
       </p>
     </DashboardSection>

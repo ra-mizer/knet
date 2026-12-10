@@ -134,6 +134,48 @@ class PayrollTests(FinanceTestCase):
         response = self.client.post("/api/finance/paychecks/", self.paycheck_data())
         self.assertEqual((response.data["rate"], response.data["wages"]), ("350.00", "1750.00"))
 
+    def test_labels_are_null_when_nothing_is_linked(self):
+        PayRate.objects.create(person=self.staff, unit="day", rate=Decimal("200"))
+        response = self.client.post("/api/finance/paychecks/", self.paycheck_data())
+        self.assertIsNone(response.data["payment_method_label"])
+        response = self.client.post("/api/finance/paychecks/", self.paycheck_data(payment_method=self.card.pk, pay_date="2026-10-16"))
+        self.assertEqual(response.data["payment_method_label"], str(self.card))
+        invoice = self.client.post("/api/finance/invoices/", {"vendor": "Grip Co", "amount": "50.00"})
+        self.assertIsNone(invoice.data["payment_method_label"])
+        self.assertIsNone(invoice.data["budget_line_label"])
+
+    def test_checks_list_by_month(self):
+        PayRate.objects.create(person=self.staff, unit="day", rate=Decimal("100"))
+        post = lambda **extra: self.client.post("/api/finance/paychecks/", self.paycheck_data(**extra))
+        post(check_number="1001", pay_date="2026-10-09")
+        post(check_number="1002", pay_date="2026-10-16")
+        post(check_number="1003", pay_date="2026-11-06")
+        post(pay_date="2026-10-23")  # Not a check (no number).
+
+        months = self.client.get("/api/finance/paychecks/check-months/").data
+        self.assertEqual(
+            [(m["month"], m["count"], m["total"], m["unpaid"]) for m in months],
+            [("2026-11", 1, "500.00", 1), ("2026-10", 2, "1000.00", 2)],
+        )
+        october = self.client.get("/api/finance/paychecks/?checks=1&month=2026-10").data
+        self.assertEqual(sorted(p["check_number"] for p in october), ["1001", "1002"])
+        self.assertEqual(len(self.client.get("/api/finance/paychecks/?month=2026-10").data), 3)
+
+    def test_printed_checks_get_numbered_and_numbers_are_unique(self):
+        PayRate.objects.create(person=self.staff, unit="day", rate=Decimal("200"))
+        self.assertEqual(self.client.get("/api/finance/paychecks/next-check-number/").data["check_number"], "1001")
+        response = self.client.post("/api/finance/paychecks/", self.paycheck_data(check_number="1001"))
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(self.client.get("/api/finance/paychecks/next-check-number/").data["check_number"], "1002")
+        duplicate = self.client.post("/api/finance/paychecks/", self.paycheck_data(check_number="1001"))
+        self.assertEqual(duplicate.status_code, 400)
+        self.assertIn("check_number", duplicate.data)
+
+        # Paying it records the check number on the Outgoing payment.
+        self.client.post(f"/api/finance/paychecks/{response.data['id']}/pay/", {"paid_on": "2026-10-09"})
+        payment = Payment.objects.get(paycheck_id=response.data["id"])
+        self.assertEqual((payment.reference, payment.amount, payment.kind), ("Check 1001", Decimal("1000.00"), "payroll"))
+
     def test_receipts_are_reimbursed_and_marked_processed(self):
         PayRate.objects.create(person=self.staff, unit="day", rate=Decimal("100"))
         tape, water = self.receipt(self.staff, "46.18"), self.receipt(self.staff, "23.40")

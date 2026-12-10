@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 from decimal import Decimal
 
@@ -196,8 +197,32 @@ class PaycheckViewSet(FinanceViewSet):
     serializer_class = PaycheckSerializer
 
     def get_queryset(self):
-        person = self.request.query_params.get("person")
-        return _paychecks().filter(person_id=person) if person else _paychecks()
+        params = self.request.query_params
+        queryset = _paychecks()
+        if params.get("person"):
+            queryset = queryset.filter(person_id=params["person"])
+        # Printed payroll checks only: paychecks that have a check number.
+        if params.get("checks") in ("1", "true"):
+            queryset = queryset.exclude(check_number="")
+        # One month by pay date: ?month=YYYY-MM.
+        month = re.fullmatch(r"(\d{4})-(\d{2})", params.get("month", ""))
+        if month:
+            queryset = queryset.filter(pay_date__year=int(month[1]), pay_date__month=int(month[2]))
+        return queryset
+
+    @action(detail=False, url_path="check-months")
+    def check_months(self, request):
+        """Every month with payroll checks (by pay date), newest first, with how
+        many there are, their total and how many are still unpaid."""
+        months = {}
+        for paycheck in _paychecks().exclude(check_number=""):
+            key = f"{paycheck.pay_date:%Y-%m}"
+            row = months.setdefault(key, {"month": key, "count": 0, "total": Decimal("0.00"), "unpaid": 0})
+            row["count"] += 1
+            row["total"] += paycheck.total
+            row["unpaid"] += paycheck.status == Paycheck.Status.SCHEDULED
+        rows = sorted(months.values(), key=lambda row: row["month"], reverse=True)
+        return Response([{**row, "total": f"{row['total']:.2f}"} for row in rows])
 
     def perform_destroy(self, paycheck):
         if paycheck.status == Paycheck.Status.PAID:
@@ -207,12 +232,19 @@ class PaycheckViewSet(FinanceViewSet):
             receipt.save(update_fields=["status", "status_changed_at", "updated_at"])
         paycheck.delete()
 
+    @action(detail=False, url_path="next-check-number")
+    def next_check_number(self, request):
+        """The check number to suggest for the next printed check."""
+        return Response({"check_number": Paycheck.next_check_number()})
+
     @action(detail=True, methods=["post"])
     def pay(self, request, pk=None):
         paycheck = self.get_object()
         if paycheck.status == Paycheck.Status.PAID:
             raise ValidationError("This paycheck is already paid.")
         paid_on, method, reference = _pay_details(request)
+        if not reference and paycheck.check_number:
+            reference = f"Check {paycheck.check_number}"
         with transaction.atomic():
             Payment.objects.create(
                 paid_on=paid_on,

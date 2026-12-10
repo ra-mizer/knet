@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState, type FormEvent, type InputHTMLAttributes } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
 import type { Paycheck, PaymentMethod, PayrollPersonDetail, PayUnit, ReceiptSummary } from '../../types'
@@ -22,8 +22,19 @@ export function PayrollPersonPage() {
   const { id } = useParams()
   const person = useFetch<PayrollPersonDetail>(`/finance/payroll/${id}/`)
   const methods = useFetch<PaymentMethod[]>('/finance/payment-methods/')
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [editingRate, setEditingRate] = useState(false)
-  const [paycheckDialog, setPaycheckDialog] = useState<Paycheck | null | undefined>(undefined)
+  // Drafting a printed check (Payroll > Draft check, which links here with
+  // ?check=new): the new paycheck gets the next check number.
+  const arrivedToDraft = searchParams.get('check') === 'new'
+  const [paycheckDialog, setPaycheckDialog] = useState<Paycheck | null | undefined>(arrivedToDraft ? null : undefined)
+  const [draftingCheck, setDraftingCheck] = useState(arrivedToDraft)
+
+  // Take ?check=new off the address so a reload doesn't open the form again.
+  useEffect(() => {
+    if (arrivedToDraft) setSearchParams({}, { replace: true })
+  }, [arrivedToDraft, setSearchParams])
   const [paying, setPaying] = useState<Paycheck | null>(null)
   const [error, setError] = useState('')
 
@@ -72,7 +83,24 @@ export function PayrollPersonPage() {
           <button type="button" className="button button--secondary" onClick={() => window.print()}>
             Print
           </button>
-          <button type="button" className="button" onClick={() => setPaycheckDialog(null)}>
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => {
+              setDraftingCheck(true)
+              setPaycheckDialog(null)
+            }}
+          >
+            Draft check
+          </button>
+          <button
+            type="button"
+            className="button"
+            onClick={() => {
+              setDraftingCheck(false)
+              setPaycheckDialog(null)
+            }}
+          >
             + New paycheck
           </button>
         </div>
@@ -141,6 +169,7 @@ export function PayrollPersonPage() {
                       <td data-label="Pay date">{shortDate(paycheck.pay_date, true)}</td>
                       <td data-label="Period">
                         {shortDate(paycheck.period_start)} – {shortDate(paycheck.period_end)}
+                        {paycheck.check_number && <span className="fin-sub">Check {paycheck.check_number}</span>}
                         {paycheck.notes && <span className="fin-sub">{paycheck.notes}</span>}
                       </td>
                       <td data-label="Wages" className="fin-num">
@@ -171,8 +200,12 @@ export function PayrollPersonPage() {
                         </span>
                       </td>
                       <td className="fin-actions no-print">
+                        <span className="row-actions">
+                          <Link className="text-button" to={`/finance/payroll/checks/${paycheck.id}`}>
+                            {paycheck.check_number ? 'Print check' : 'Check'}
+                          </Link>
                         {paycheck.status === 'scheduled' && (
-                          <span className="row-actions">
+                          <>
                             <button type="button" className="text-button" onClick={() => setPaying(paycheck)}>
                               Pay
                             </button>
@@ -187,8 +220,9 @@ export function PayrollPersonPage() {
                             >
                               ×
                             </button>
-                          </span>
+                          </>
                         )}
+                        </span>
                       </td>
                     </tr>
                   ))}
@@ -272,10 +306,12 @@ export function PayrollPersonPage() {
             ...data.receipts.filter((r) => paycheckDialog && r.paycheck === paycheckDialog.id),
           ]}
           methods={methods.data ?? []}
+          draftingCheck={draftingCheck && paycheckDialog === null}
           onClose={() => setPaycheckDialog(undefined)}
-          onSaved={() => {
+          onSaved={(saved, print) => {
             setPaycheckDialog(undefined)
-            person.reload()
+            if (print) navigate(`/finance/payroll/checks/${saved.id}`)
+            else person.reload()
           }}
         />
       )}
@@ -387,7 +423,9 @@ interface PaycheckDialogProps {
   /** Receipts that can go on this paycheck. */
   available: ReceiptSummary[]
   methods: PaymentMethod[]
-  onSaved: () => void
+  /** Drafting a printed check: suggest the next check number and open the check once saved. */
+  draftingCheck?: boolean
+  onSaved: (paycheck: Paycheck, print: boolean) => void
   onClose: () => void
 }
 
@@ -402,7 +440,7 @@ function defaultPeriod(paychecks: Paycheck[]) {
   return { period_start: start, period_end: day(start, 6), pay_date: day(start, 11) }
 }
 
-function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose }: PaycheckDialogProps) {
+function PaycheckDialog({ person, paycheck, available, methods, draftingCheck, onSaved, onClose }: PaycheckDialogProps) {
   const dialogRef = useDialog()
   const rate = person.pay_rate
   const [form, setForm] = useState({
@@ -414,7 +452,14 @@ function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose
     rate: paycheck?.rate ?? rate?.rate ?? '',
     adjustment: paycheck ? String(Number(paycheck.adjustment)) : '0',
     notes: paycheck?.notes ?? '',
+    check_number: paycheck?.check_number ?? '',
   })
+  useEffect(() => {
+    if (!draftingCheck) return
+    api<{ check_number: string }>('/finance/paychecks/next-check-number/')
+      .then(({ check_number }) => setForm((current) => (current.check_number ? current : { ...current, check_number })))
+      .catch(() => {})
+  }, [draftingCheck])
   const [receipts, setReceipts] = useState<number[]>(paycheck?.receipts ?? available.map((r) => r.id))
   const [method, setMethod] = useState<number | null>(paycheck?.payment_method ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -430,11 +475,11 @@ function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose
     setSaving(true)
     setErrors({})
     try {
-      await api(paycheck ? `/finance/paychecks/${paycheck.id}/` : '/finance/paychecks/', {
+      const saved = await api<Paycheck>(paycheck ? `/finance/paychecks/${paycheck.id}/` : '/finance/paychecks/', {
         method: paycheck ? 'PATCH' : 'POST',
         body: JSON.stringify({ ...form, person: person.id, receipts, payment_method: method }),
       })
-      onSaved()
+      onSaved(saved, !!draftingCheck)
     } catch (err) {
       setErrors(formErrors(err))
       setSaving(false)
@@ -453,7 +498,9 @@ function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose
     <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby="paycheck-title">
       <form className="form" onSubmit={submit} noValidate>
         <div className="dialog__header">
-          <h2 id="paycheck-title">{paycheck ? 'Edit paycheck' : `New paycheck for ${person.name}`}</h2>
+          <h2 id="paycheck-title">
+            {paycheck ? 'Edit paycheck' : draftingCheck ? `Draft a check for ${person.name}` : `New paycheck for ${person.name}`}
+          </h2>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ×
           </button>
@@ -511,6 +558,9 @@ function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose
             label="Pay from"
             kinds={['bank', 'digital']}
           />
+          {input('check_number', draftingCheck ? 'Check number' : 'Check number (if paying by check)', {
+            inputMode: 'numeric',
+          })}
           {input('notes', 'Notes')}
         </div>
 
@@ -535,7 +585,7 @@ function PaycheckDialog({ person, paycheck, available, methods, onSaved, onClose
 
         <div className="inline-form__actions">
           <button type="submit" className="button" disabled={saving}>
-            {saving ? 'Saving…' : paycheck ? 'Save changes' : 'Create paycheck'}
+            {saving ? 'Saving…' : paycheck ? 'Save changes' : draftingCheck ? 'Create and open check' : 'Create paycheck'}
           </button>
           <button type="button" className="button button--secondary" onClick={onClose}>
             Cancel

@@ -27,7 +27,7 @@ interface EventFormDialogProps {
 const TYPES: { value: EventType; label: string }[] = [
   { value: 'production', label: 'Production' },
   { value: 'staff', label: 'Staff' },
-  { value: 'influencer', label: 'Influencer' },
+  { value: 'influencer', label: 'Cast/Talent' },
   { value: 'support', label: 'Support' },
   { value: 'other', label: 'Other' },
 ]

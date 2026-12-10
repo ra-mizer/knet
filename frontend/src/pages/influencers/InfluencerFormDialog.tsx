@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { api, ApiError, fieldErrors } from '../../api'
 import { useFetch } from '../../hooks/useFetch'
-import { INFLUENCER_PLATFORMS, type Influencer, type InfluencerPlatform, type Show } from '../../types'
+import { INFLUENCER_PLATFORMS, TALENT_TYPES, type Influencer, type InfluencerPlatform, type Show, type TalentType } from '../../types'
 
 interface InfluencerFormDialogProps {
-  /** The influencer being edited, or null to add someone new. */
+  /** The cast/talent member being edited, or null to add someone new. */
   influencer: Influencer | null
   onSaved: (saved: Influencer) => void
   onClose: () => void
@@ -27,12 +27,21 @@ const TEXT_FIELDS = [
 ] as const
 type TextField = (typeof TEXT_FIELDS)[number]
 type NeedsField = 'travel_needs' | 'lodging_needs' | 'needs' | 'allergies' | 'food_allergies'
-type FormState = Record<TextField, string> & { platform: InfluencerPlatform; show: string; season: string; week: string }
+type FormState = Record<TextField, string> & {
+  talent_type: TalentType
+  talent_type_other: string
+  platform: InfluencerPlatform
+  show: string
+  season: string
+  week: string
+}
 
 export function InfluencerFormDialog({ influencer, onSaved, onClose }: InfluencerFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [form, setForm] = useState<FormState>(() => ({
     ...(Object.fromEntries(TEXT_FIELDS.map((f) => [f, influencer?.[f] ?? ''])) as Record<TextField, string>),
+    talent_type: influencer?.talent_type ?? 'influencer',
+    talent_type_other: influencer?.talent_type_other ?? '',
     platform: influencer?.platform ?? '',
     show: influencer?.show != null ? String(influencer.show) : '',
     season: influencer?.season != null ? String(influencer.season) : '',
@@ -112,7 +121,7 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
     <dialog ref={dialogRef} className="dialog" onClose={onClose} aria-labelledby="influencer-form-title">
       <form className="form" onSubmit={handleSubmit} noValidate>
         <div className="dialog__header">
-          <h2 id="influencer-form-title">{influencer ? `Edit ${influencer.name}` : 'Add influencer'}</h2>
+          <h2 id="influencer-form-title">{influencer ? `Edit ${influencer.name}` : 'Add cast/talent'}</h2>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ×
           </button>
@@ -128,7 +137,34 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
           <div className="form__grid">
             {field('name', 'Name', { required: true })}
             <label className="form__field">
-              <span>Platform</span>
+              <span>Type of talent</span>
+              <select
+                value={form.talent_type}
+                onChange={(event) => setForm({ ...form, talent_type: event.target.value as TalentType })}
+              >
+                {TALENT_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+              {errors.talent_type && <small className="form__field-error">{errors.talent_type}</small>}
+            </label>
+            {form.talent_type === 'other' && (
+              <label className="form__field">
+                <span>What kind of talent?</span>
+                <input
+                  value={form.talent_type_other}
+                  onChange={(event) => setForm({ ...form, talent_type_other: event.target.value })}
+                  placeholder="e.g. Stunt performer"
+                  maxLength={60}
+                  autoComplete="off"
+                />
+                {errors.talent_type_other && <small className="form__field-error">{errors.talent_type_other}</small>}
+              </label>
+            )}
+            <label className="form__field">
+              <span>Social platform</span>
               <select
                 value={form.platform}
                 onChange={(event) => setForm({ ...form, platform: event.target.value as InfluencerPlatform })}
@@ -208,7 +244,7 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
 
         <div className="inline-form__actions">
           <button type="submit" className="button" disabled={saving}>
-            {saving ? 'Saving…' : influencer ? 'Save changes' : 'Add influencer'}
+            {saving ? 'Saving…' : influencer ? 'Save changes' : 'Add cast/talent'}
           </button>
           <button type="button" className="button button--secondary" onClick={onClose}>
             Cancel

@@ -71,7 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
       { label: 'Vehicles', path: '/staff-manager/vehicles' },
     ],
   },
-  { label: 'Influencers', path: '/influencers', icon: 'star' },
+  { label: 'Cast/Talent', path: '/influencers', icon: 'star' },
   {
     label: 'Departments',
     path: '/departments',
@@ -117,6 +117,7 @@ export const NAV_ITEMS: NavItem[] = [
           children: [
             { label: 'Overview', path: '/finance' },
             { label: 'Payroll', path: '/finance/payroll' },
+            { label: 'Payroll Checks', path: '/finance/payroll/checks' },
             { label: 'Incoming', path: '/finance/incoming' },
             { label: 'Outgoing', path: '/finance/outgoing' },
             { label: 'Invoices', path: '/finance/invoices' },

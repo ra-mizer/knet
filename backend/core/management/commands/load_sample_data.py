@@ -1,7 +1,8 @@
 """Loads the sample data (core/sample_data/sample_data.json) so a site shows the
 newer pages filled in: the Human Resources and Runners departments, a sample HR
 person and runner, the Sarasota production office, sample challenges, the
-inventory and the vehicles.
+inventory, the vehicles, and a sample budget for each show in the file (with
+sample Outgoing payments against it, their reference set to "Sample data").
 
 Records are matched by name (or email), so running it again only adds what's
 missing. --update also brings existing sample records back in line with the file.
@@ -20,6 +21,7 @@ from django.db import transaction
 from accounts.models import Department, User
 from challenges.models import Challenge, SupplyItem
 from documents.models import Document
+from finance.models import BudgetLine, Payment
 from inventory.models import InventoryItem
 from locations.models import Location
 from shows.models import Show
@@ -27,10 +29,11 @@ from vehicles.models import Vehicle
 
 DATA_FILE = Path(__file__).resolve().parents[2] / "sample_data" / "sample_data.json"
 OWNER_EMAIL = "support.knet@gmail.com"
+SAMPLE_REFERENCE = "Sample data"
 
 
 class Command(BaseCommand):
-    help = "Adds the sample departments, people, office, challenges, inventory and vehicles."
+    help = "Adds the sample departments, people, office, challenges, inventory, vehicles and budget."
 
     def add_arguments(self, parser):
         parser.add_argument("--update", action="store_true", help="Also update sample records that already exist.")
@@ -64,6 +67,8 @@ class Command(BaseCommand):
             )
         for row in data["vehicles"]:
             self.save_vehicle(row)
+        for row in data.get("budget", []):
+            self.save_budget_line(row)
 
         for model_label, counts in self.counts.items():
             self.stdout.write(f"{model_label}: {counts['added']} added, {counts['updated']} updated, {counts['kept']} already there")
@@ -130,6 +135,27 @@ class Command(BaseCommand):
         vehicle, created = self.save(Vehicle, {"name": row["name"]}, fields, "vehicles")
         if created or self.update:
             vehicle.documents.set(filter(None, (self.document(title) for title in row["documents"])))
+
+    def save_budget_line(self, row):
+        show = Show.objects.filter(name=row["show"]).first()
+        if show is None:
+            self.missing.append(f"show {row['show']} (its budget line {row['name']} was skipped)")
+            return
+        lookup = {"show": show, "department": self.department(row["department"]), "name": row["name"]}
+        line, _ = self.save(BudgetLine, lookup, {"amount": row["amount"], "notes": row["notes"]}, "budget lines")
+        for payment in row["payments"]:
+            self.save(
+                Payment,
+                {
+                    "budget_line": line,
+                    "payee": payment["payee"],
+                    "paid_on": payment["paid_on"],
+                    "amount": payment["amount"],
+                    "reference": SAMPLE_REFERENCE,
+                },
+                {"kind": payment["kind"], "description": payment["description"], "created_by": self.owner},
+                "budget payments",
+            )
 
     # Lookups
 

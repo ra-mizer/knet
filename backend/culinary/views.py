@@ -179,7 +179,7 @@ class FoodAllergiesView(APIView):
                 "kind": "influencer",
                 "id": influencer.pk,
                 "name": influencer.name,
-                "role_display": "Influencer",
+                "role_display": f"Cast/Talent · {influencer.talent_label}",
                 "title": "",
                 "department_name": None,
                 "is_active_crew": False,

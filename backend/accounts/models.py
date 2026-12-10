@@ -114,6 +114,10 @@ class User(AbstractUser):
     food_allergies = models.TextField(blank=True, help_text="Every food allergy or intolerance, for the Culinary team.")
     # Whether this person is on the active crew (shown on the Staff / Crew page).
     is_active_crew = models.BooleanField(default=False)
+    # Set when a manager moves someone off the Directory roster into the
+    # archive (e.g. not on the current crew). They keep their account and
+    # records, and can be restored to the roster at any time.
+    archived_at = models.DateTimeField(null=True, blank=True)
     # False only for people who signed up themselves and haven't clicked the
     # link in their verification email yet. Accounts managers create are trusted.
     email_verified = models.BooleanField(default=True)
@@ -151,6 +155,10 @@ class User(AbstractUser):
         self.phone = format_phone(self.phone)
         self.emergency_contact_phone = format_phone(self.emergency_contact_phone)
         super().save(*args, **kwargs)
+
+    @property
+    def is_archived(self):
+        return self.archived_at is not None
 
     @property
     def is_site_manager(self):

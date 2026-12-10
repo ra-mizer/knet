@@ -24,6 +24,8 @@ import { OutgoingPage } from './pages/finance/OutgoingPage'
 import { PaymentOptionsPage } from './pages/finance/PaymentOptionsPage'
 import { PayrollPage } from './pages/finance/PayrollPage'
 import { PayrollPersonPage } from './pages/finance/PayrollPersonPage'
+import { PaycheckPrintPage } from './pages/finance/PaycheckPrintPage'
+import { PayrollChecksPage } from './pages/finance/PayrollChecksPage'
 import { InfluencerProfilePage } from './pages/influencers/InfluencerProfilePage'
 import { InfluencersPage } from './pages/influencers/InfluencersPage'
 import { InvestorLinkPage } from './pages/investors/InvestorLinkPage'
@@ -134,6 +136,8 @@ export default function App() {
                 <Route path="/finance" element={<FinanceOverviewPage />} />
                 <Route path="/finance/payroll" element={<PayrollPage />} />
                 <Route path="/finance/payroll/:id" element={<PayrollPersonPage />} />
+                <Route path="/finance/payroll/checks" element={<PayrollChecksPage />} />
+                <Route path="/finance/payroll/checks/:id" element={<PaycheckPrintPage />} />
                 <Route path="/finance/incoming" element={<IncomingPage />} />
                 <Route path="/finance/outgoing" element={<OutgoingPage />} />
                 <Route path="/finance/invoices" element={<InvoicesPage />} />

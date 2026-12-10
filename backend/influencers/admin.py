@@ -16,7 +16,7 @@ class TravelInline(admin.StackedInline):
 
 @admin.register(Influencer)
 class InfluencerAdmin(admin.ModelAdmin):
-    list_display = ["name", "handle", "platform", "agent_name", "is_active"]
-    list_filter = ["platform", "is_active"]
+    list_display = ["name", "talent_type", "handle", "platform", "agent_name", "is_active"]
+    list_filter = ["talent_type", "platform", "is_active"]
     search_fields = ["name", "handle", "agent_name"]
     inlines = [NoteInline, TravelInline]

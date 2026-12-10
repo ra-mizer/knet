@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/useAuth'
 import { SortHeader, useSort } from '../../components/sorting'
 import { formatDateTime, initials, profileUrl } from '../../format'
 import { useFetch } from '../../hooks/useFetch'
-import { INFLUENCER_PLATFORMS, type Influencer, type InfluencerRow } from '../../types'
+import { INFLUENCER_PLATFORMS, TALENT_TYPES, type Influencer, type InfluencerRow } from '../../types'
 import { InfluencerFormDialog } from './InfluencerFormDialog'
 import { NavIcon } from '../../components/NavIcon'
 import '../finance/finance.css'
@@ -23,6 +23,7 @@ export function InfluencersPage() {
   const [show, setShow] = useState(() => searchParams.get('show') ?? '')
   const [week, setWeek] = useState('')
   const [platform, setPlatform] = useState('')
+  const [talentType, setTalentType] = useState('')
   const [status, setStatus] = useState('active')
   const [travelOnly, setTravelOnly] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -43,10 +44,12 @@ export function InfluencersPage() {
   const visible = sort.apply(
     all.filter(
       (i) =>
-        (!query || `${i.name} ${i.handle} ${i.email} ${i.phone} ${i.agent_name}`.toLowerCase().includes(query)) &&
+        (!query ||
+          `${i.name} ${i.talent_label} ${i.handle} ${i.email} ${i.phone} ${i.agent_name}`.toLowerCase().includes(query)) &&
         (!show || (show === 'none' ? i.show == null : String(i.show) === show)) &&
         (!week || String(i.week) === week) &&
         (!platform || (platform === 'none' ? !i.platform : i.platform === platform)) &&
+        (!talentType || i.talent_type === talentType) &&
         (status === 'all' || i.is_active === (status === 'active')) &&
         (!travelOnly || !!i.next_travel_at),
     ),
@@ -62,12 +65,13 @@ export function InfluencersPage() {
         next: i.next_event_at,
       })[key],
   )
-  const filtered = !!(query || show || week || platform || status !== 'all' || travelOnly)
+  const filtered = !!(query || show || week || platform || talentType || status !== 'all' || travelOnly)
   const clear = () => {
     setSearch('')
     setShow('')
     setWeek('')
     setPlatform('')
+    setTalentType('')
     setStatus('all')
     setTravelOnly(false)
   }
@@ -78,16 +82,16 @@ export function InfluencersPage() {
         <div>
           <h1>
             <NavIcon name="star" />
-            Influencer Roster
+            Cast/Talent
           </h1>
           <p className="subtitle">
-            Creators on the project
+            Influencers, actors, singers and other talent on the project
             {roster.data ? ` · ${all.filter((i) => i.is_active).length} active of ${all.length}` : ''}
           </p>
         </div>
         {manager && (
           <button type="button" className="button" onClick={() => setAdding(true)}>
-            + Add influencer
+            + Add cast/talent
           </button>
         )}
       </div>
@@ -99,8 +103,19 @@ export function InfluencersPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Name, handle, email, phone, agent"
+            placeholder="Name, type, handle, email, phone, agent"
           />
+        </label>
+        <label className="form__field">
+          <span>Type</span>
+          <select value={talentType} onChange={(e) => setTalentType(e.target.value)}>
+            <option value="">All</option>
+            {TALENT_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="form__field">
           <span>Show</span>
@@ -158,7 +173,7 @@ export function InfluencersPage() {
         <div className="tile influencer-table">
           {visible.length === 0 ? (
             <p className="muted">
-              {all.length ? 'No one matches those filters.' : 'No influencers yet.'}
+              {all.length ? 'No one matches those filters.' : 'No cast or talent yet.'}
               {all.length > 0 && filtered && (
                 <>
                   {' '}
@@ -218,6 +233,7 @@ export function InfluencersPage() {
                                 <Link to={`/influencers/${influencer.id}`} className="fin-person-link">
                                   {influencer.name}
                                 </Link>
+                                <span className="fin-sub">{influencer.talent_label}</span>
                                 {influencer.handle &&
                                   (social ? (
                                     <a className="fin-sub" href={social} target="_blank" rel="noreferrer">

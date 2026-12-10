@@ -31,6 +31,8 @@ export interface User {
   allergies?: string
   food_allergies?: string
   is_active_crew: boolean
+  /** When they were moved off the Directory roster into the staff archive; null if on the roster. */
+  archived_at: string | null
   /** Account status: only sent to Site Managers (and the person themselves). */
   email_verified?: boolean
   date_joined?: string

@@ -48,7 +48,7 @@ export function InfluencerProfilePage() {
   if (!profile.data) {
     return (
       <section>
-        <h1>Influencer not found</h1>
+        <h1>Cast/talent member not found</h1>
         <Link to="/influencers">Back to the roster</Link>
       </section>
     )
@@ -87,7 +87,7 @@ export function InfluencerProfilePage() {
   return (
     <section className="influencer-profile">
       <p className="breadcrumb">
-        <Link to="/influencers">← Influencer Roster</Link>
+        <Link to="/influencers">← Cast/Talent</Link>
       </p>
 
       <header className="tile profile-header">
@@ -106,6 +106,8 @@ export function InfluencerProfilePage() {
             {influencer.name}
           </h1>
           <p className="profile-header__handle">
+            <span className="profile-header__type">{influencer.talent_label}</span>
+            {influencer.handle && ' · '}
             {influencer.handle &&
               (link ? (
                 <a href={link} target="_blank" rel="noopener noreferrer" className="contact-link">

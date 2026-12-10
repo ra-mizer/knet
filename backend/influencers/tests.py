@@ -133,3 +133,25 @@ class ImportInfluencersTests(APITestCase):
         with self.assertRaises(CommandError):
             call_command("import_influencers", path, stdout=StringIO())
         self.assertFalse(Influencer.objects.exists())
+
+
+class TalentTypeTests(APITestCase):
+    def setUp(self):
+        self.client.force_authenticate(make_user("dir@test.com", User.Role.DIRECTOR))
+
+    def test_new_cast_default_to_influencer(self):
+        response = self.client.post("/api/influencers/", {"name": "Ava"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual((response.data["talent_type"], response.data["talent_label"]), ("influencer", "Influencer"))
+
+    def test_other_type_uses_its_description_and_is_cleared_for_other_types(self):
+        response = self.client.post(
+            "/api/influencers/", {"name": "Rex", "talent_type": "other", "talent_type_other": "Stunt performer"}
+        )
+        self.assertEqual(response.data["talent_label"], "Stunt performer")
+        response = self.client.patch(f"/api/influencers/{response.data['id']}/", {"talent_type": "actor"})
+        self.assertEqual((response.data["talent_label"], response.data["talent_type_other"]), ("Actor", ""))
+
+    def test_unknown_type_rejected(self):
+        response = self.client.post("/api/influencers/", {"name": "Zed", "talent_type": "wizard"})
+        self.assertEqual(response.status_code, 400)

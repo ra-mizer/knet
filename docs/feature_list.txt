@@ -80,6 +80,9 @@ STAFF / CREW
 - Active Crew: the people currently working the production.
 - Directory: everyone's contact info, department, role and lodging. Emergency contacts are
   visible only to managers.
+- Staff archive: managers move people who aren't on the current roster into the archive
+  (Directory > Archive), and restore them later. Archived people keep their account and
+  records but drop off the Directory, people pickers and Active Crew.
 - Department heads: mark a person as head of a department. If the department is deleted,
   their tile shows "No department listed".
 - CrewFinder (preview): a live map of crew locations from trackers or phones. Only Site
@@ -87,10 +90,14 @@ STAFF / CREW
 - Invite Crew: QR code sign-up (see above).
 
 ======================================================================
-INFLUENCERS
+CAST/TALENT (formerly Influencers; web addresses still /influencers)
 ======================================================================
-- Influencer roster in a sortable, searchable table.
-- Columns and filters: show, season, week, platform (Instagram, TikTok, YouTube, Kick,
+- Cast/Talent roster in a sortable, searchable table.
+- Each person has a type of talent: Influencer, Actor, Singer, Musician, Dancer, Comedian,
+  Host / Presenter, Contestant, Athlete, Model, Chef, Voice artist, Magician, or Other
+  (with their own description, e.g. "Stunt performer"). Everyone on the roster before
+  Dec 10, 2026 is an Influencer.
+- Columns and filters: type, show, season, week, platform (Instagram, TikTok, YouTube, Kick,
   Twitch), status, agent, travel and next scheduled item.
 - Battle House Live is loaded with every influencer placed in their current week (1 to 3).
 - Each influencer has a profile page with:
@@ -99,7 +106,7 @@ INFLUENCERS
     travel and lodging bookings (flight, ground transport, hotel, train)
     upcoming schedule
     notes that managers write and everyone can read
-- Managers add and edit influencers, including their show, season and week.
+- Managers add and edit cast/talent, including their type, show, season and week.
 
 ======================================================================
 RESOURCES
@@ -147,10 +154,21 @@ DEPARTMENTS: FINANCE (Finance department, Directors, Assistants, Site Managers)
     each person's pay rate and paychecks
     receipts attached to a paycheck as reimbursements
     the next pay period worked out automatically
+    Draft check: a payroll check that prints on one 8.5 x 11 sheet (check on top, employee
+    and company stubs below), numbered automatically. It is a paycheck like any other, so
+    it shows on Payroll, the overview and calendar, and under Outgoing once paid.
+    Payroll Checks: every printed check, opening on the current month. A sidebar lists
+    each month (count, total, unpaid) and can be filtered by year or to months with
+    unpaid checks, and ordered newest or oldest first. The month's checks can be
+    searched and sorted by any column, and each one opens to view or reprint.
 - Incoming: money received, with a "revenue to date" chart.
 - Outgoing: payments, receipts awaiting reimbursement, scheduled auto drafts, and a form to
   record a one-off payment.
 - Invoices: track invoices and record payment.
+- Budget: one budget across every show, or each show's own budget, filterable by department
+  (or show-wide costs). Each line shows budgeted, spent and remaining, with department
+  subtotals. Payments and invoices are assigned to a budget line, so spending is counted
+  automatically, and anything over budget shows in red.
 - Payment Options: company cards, bank accounts and digital accounts (PayPal, Venmo, Zelle).
   Only the last four digits are kept (five for American Express), never full numbers.
 
@@ -197,8 +215,7 @@ WHERE IT COULD GO NEXT (from the investor page, not built yet)
 - Shift handovers
 - Clock-in / clock-out for payroll
 - Call sheets generated from the live schedule
-- Budget tracking by department
-- Payments and payroll exports
+- Direct deposit and payroll exports
 - Offline mode
 - Calendar sync (Google or Outlook)
 - Multi-production dashboard

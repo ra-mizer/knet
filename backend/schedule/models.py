@@ -27,7 +27,8 @@ class Event(models.Model):
     class EventType(models.TextChoices):
         PRODUCTION = "production", "Production"
         STAFF = "staff", "Staff"
-        INFLUENCER = "influencer", "Influencer"
+        # Shown as Cast/Talent; the stored value is still "influencer".
+        INFLUENCER = "influencer", "Cast/Talent"
         # Site upkeep and maintenance windows, often overnight.
         SUPPORT = "support", "Support"
         OTHER = "other", "Other"
@@ -117,7 +118,9 @@ def crew_calls(day):
         if event.department_id:
             if event.department_id not in department_members:
                 department_members[event.department_id] = list(
-                    User.objects.filter(is_active=True, department_id=event.department_id)
+                    User.objects.filter(
+                        is_active=True, archived_at__isnull=True, department_id=event.department_id
+                    )
                 )
             people += department_members[event.department_id]
         for person in people:

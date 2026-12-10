@@ -88,12 +88,24 @@ class PaymentMethodSerializer(serializers.ModelSerializer):
         return attrs
 
 
+class RelatedLabelField(serializers.ReadOnlyField):
+    """A linked record's name (its str()), or null when nothing is linked.
+    (A source like "payment_method.__str__" would print Python's
+    "<method-wrapper '__str__' of NoneType ...>" for an empty link.)"""
+
+    def __init__(self, relation, **kwargs):
+        super().__init__(source=relation, **kwargs)
+
+    def to_representation(self, value):
+        return None if value is None else str(value)
+
+
 class _MethodNameMixin(serializers.Serializer):
-    payment_method_label = serializers.CharField(source="payment_method.__str__", read_only=True, default=None)
+    payment_method_label = RelatedLabelField("payment_method")
 
 
 class _BudgetLineMixin(serializers.Serializer):
-    budget_line_label = serializers.CharField(source="budget_line.__str__", read_only=True, default=None)
+    budget_line_label = RelatedLabelField("budget_line")
 
 
 class BudgetLineSerializer(serializers.ModelSerializer):
@@ -220,7 +232,7 @@ class AutoDraftSerializer(_MethodNameMixin, serializers.ModelSerializer):
 
 class PaymentSerializer(_MethodNameMixin, _BudgetLineMixin, serializers.ModelSerializer):
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
-    invoice_label = serializers.CharField(source="invoice.__str__", read_only=True, default=None)
+    invoice_label = RelatedLabelField("invoice")
     paycheck_person = serializers.IntegerField(source="paycheck.person_id", read_only=True, default=None)
 
     class Meta:
@@ -249,7 +261,7 @@ class PaymentSerializer(_MethodNameMixin, _BudgetLineMixin, serializers.ModelSer
 
 
 class DepositSerializer(serializers.ModelSerializer):
-    deposited_into_label = serializers.CharField(source="deposited_into.__str__", read_only=True, default=None)
+    deposited_into_label = RelatedLabelField("deposited_into")
     file = _file_field()
     document_id = serializers.IntegerField(source="document.id", read_only=True, default=None)
     file_name = serializers.CharField(source="document.file_name", read_only=True, default=None)
@@ -349,14 +361,28 @@ class PaycheckSerializer(_MethodNameMixin, serializers.ModelSerializer):
             "payment_method",
             "payment_method_label",
             "notes",
+            "check_number",
         ]
         read_only_fields = ["status", "paid_on"]
 
+    def validate_check_number(self, value):
+        value = value.strip()
+        if value:
+            taken = Paycheck.objects.filter(check_number__iexact=value).exclude(pk=getattr(self.instance, "pk", None))
+            match = taken.select_related("person").first()
+            if match:
+                raise serializers.ValidationError(
+                    f"Check {value} is already on {match.person.get_full_name()}’s {match.pay_date:%b} {match.pay_date.day} paycheck."
+                )
+        return value
+
     def validate(self, attrs):
         if self.instance and self.instance.status == Paycheck.Status.PAID:
-            changed = set(attrs) - {"notes"}
+            changed = set(attrs) - {"notes", "check_number"}
             if changed:
-                raise serializers.ValidationError("This paycheck has been paid, so only its notes can change.")
+                raise serializers.ValidationError(
+                    "This paycheck has been paid, so only its notes and check number can change."
+                )
         person = attrs.get("person", getattr(self.instance, "person", None))
         start = attrs.get("period_start", getattr(self.instance, "period_start", None))
         end = attrs.get("period_end", getattr(self.instance, "period_end", None))

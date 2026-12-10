@@ -7,11 +7,11 @@ const SUPPORT_EMAIL = 'support.knet@gmail.com'
 
 const FEATURES: [string, string, NavIconName][] = [
   ['Staff Hub', 'Weather, a QR code to invite teammates, announcements, alerts and the latest call sheet, your tasks, the daily rundown, the week ahead and today’s crew.', 'home'],
-  ['Schedule', 'Daily, weekly and monthly views with staff, department and influencer filters, the Master Timeline, and Staff / Crew: who’s called each day.', 'calendar'],
+  ['Schedule', 'Daily, weekly and monthly views with staff, department and cast/talent filters, the Master Timeline, and Staff / Crew: who’s called each day.', 'calendar'],
   ['Tasks', 'Directors, Assistants and department heads assign tasks to people or departments; they show up in My Tasks and on each person’s Staff Hub.', 'tasks'],
   ['Departments', 'A page for each department with its schedule, crew, tasks and department heads. Culinary adds menus, shopping lists and food allergies; Security adds incident reports; Finance holds the money pages.', 'departments'],
   ['Security incident reports', 'The Security team reports breaches, trespassers, threats and other incidents, with photos and videos. High and Critical reports alert managers by Slack and email, and any report prints for insurance or the police.', 'guard'],
-  ['Influencer Roster', 'Profiles for each creator: contacts, agents, notes, needs, schedules, travel, and their show, season and week.', 'star'],
+  ['Cast/Talent', 'Profiles for each influencer, actor, singer or other talent: type, contacts, agents, notes, needs, schedules, travel, and their show, season and week.', 'star'],
   ['Directory, Locations and Resources', 'Contact details and roles for everyone, lodging and shooting locations on a map, and the vendors and services the production uses.', 'pin'],
   ['Paperwork', 'Everyone sends in receipts and documents, gets a confirmation, and follows each one in their own history until it’s handled.', 'receipt'],
   ['Documents', 'For Directors and Assistants: permits, insurance, contracts, invoices and receipts, stored privately, with expiry alerts.', 'document'],

@@ -300,6 +300,46 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
     permission_classes = [ReadOnlyOrManagerLevel]
 
+    def get_queryset(self):
+        # The list is the roster: archived people are left off it (and so out of
+        # every people picker) unless the archive is asked for with ?archived=1,
+        # which only Directors, Assistants and Site Managers can see. Detail
+        # views find anyone, so an archived person can still be opened and restored.
+        queryset = super().get_queryset()
+        if self.action != "list":
+            return queryset
+        if self.request.query_params.get("archived") in ("1", "true"):
+            if not self.request.user.is_manager_level:
+                raise PermissionDenied("Only Directors, Assistants and Site Managers can see the staff archive.")
+            return queryset.filter(archived_at__isnull=False)
+        return queryset.filter(archived_at__isnull=True)
+
+    def _check_can_manage(self, person):
+        if person.pk == self.request.user.pk or not self.request.user.can_assign_role(person.role):
+            raise PermissionDenied("You don't have permission to manage this account.")
+
+    @action(detail=True, methods=["post"], permission_classes=[IsManagerLevel])
+    def archive(self, request, pk=None):
+        """Move someone off the Directory roster into the staff archive. They
+        come off the active crew too; their account and records are kept."""
+        person = self.get_object()
+        self._check_can_manage(person)
+        if person.archived_at is None:
+            person.archived_at = timezone.now()
+            person.is_active_crew = False
+            person.save(update_fields=["archived_at", "is_active_crew"])
+        return Response(self.get_serializer(person).data)
+
+    @action(detail=True, methods=["post"], permission_classes=[IsManagerLevel])
+    def restore(self, request, pk=None):
+        """Bring someone back from the staff archive onto the roster."""
+        person = self.get_object()
+        self._check_can_manage(person)
+        if person.archived_at is not None:
+            person.archived_at = None
+            person.save(update_fields=["archived_at"])
+        return Response(self.get_serializer(person).data)
+
     def perform_destroy(self, instance):
         # Only Site Managers delete accounts; Directors and Assistants request removal.
         if not self.request.user.is_site_manager:

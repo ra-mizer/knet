@@ -54,6 +54,7 @@ class InfluencerEventSerializer(serializers.ModelSerializer):
 
 class InfluencerListSerializer(serializers.ModelSerializer):
     platform_display = serializers.CharField(source="get_platform_display", read_only=True)
+    talent_label = serializers.CharField(read_only=True)
     show_name = serializers.CharField(source="show.name", read_only=True, default=None)
 
     class Meta:
@@ -61,6 +62,9 @@ class InfluencerListSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "talent_type",
+            "talent_type_other",
+            "talent_label",
             "handle",
             "platform",
             "platform_display",
@@ -76,6 +80,13 @@ class InfluencerListSerializer(serializers.ModelSerializer):
             "season": {"error_messages": {"invalid": "Enter a whole number."}},
             "week": {"error_messages": {"invalid": "Enter a whole number."}},
         }
+
+    def validate(self, attrs):
+        # "Other" keeps its description; any other type clears it.
+        talent_type = attrs.get("talent_type", getattr(self.instance, "talent_type", None))
+        if talent_type != Influencer.TalentType.OTHER:
+            attrs["talent_type_other"] = ""
+        return super().validate(attrs)
 
 
 class InfluencerRowSerializer(InfluencerListSerializer):

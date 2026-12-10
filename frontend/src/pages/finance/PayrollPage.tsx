@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useFetch } from '../../hooks/useFetch'
 import type { PayrollPerson } from '../../types'
-import { money, shortDate, Stat } from './shared'
+import { money, shortDate, Stat, useDialog } from './shared'
 import { SortHeader, useSort } from '../../components/sorting'
 import { NavIcon } from '../../components/NavIcon'
 import './finance.css'
@@ -21,6 +21,7 @@ export function PayrollPage() {
   const [role, setRole] = useState('')
   const [crewOnly, setCrewOnly] = useState(false)
   const sort = useSort<SortKey>('name')
+  const [draftingCheck, setDraftingCheck] = useState(false)
   const [printedOn] = useState(() => new Date().toLocaleDateString('en-US', { dateStyle: 'medium' }))
 
   const all = useMemo(() => people.data ?? [], [people.data])
@@ -73,10 +74,19 @@ export function PayrollPage() {
           </h1>
           <p className="subtitle">Staff pay, paychecks and receipt reimbursements</p>
         </div>
-        <button type="button" className="button button--secondary no-print" onClick={() => window.print()}>
-          Print report
-        </button>
+        <div className="fin-header-buttons no-print">
+          <Link className="button button--secondary" to="/finance/payroll/checks">
+            Payroll checks
+          </Link>
+          <button type="button" className="button button--secondary" onClick={() => window.print()}>
+            Print report
+          </button>
+          <button type="button" className="button" onClick={() => setDraftingCheck(true)}>
+            + Draft check
+          </button>
+        </div>
       </div>
+      {draftingCheck && <DraftCheckDialog people={all} onClose={() => setDraftingCheck(false)} />}
 
       {/* Only on paper: what the report covers. */}
       <p className="print-only fin-print-meta">
@@ -218,5 +228,54 @@ export function PayrollPage() {
         )}
       </div>
     </section>
+  )
+}
+
+/** Pick who the check is for; their payroll page then opens the paycheck form with the next check number. */
+export function DraftCheckDialog({ people, onClose }: { people: PayrollPerson[]; onClose: () => void }) {
+  const dialogRef = useDialog()
+  const navigate = useNavigate()
+  const [personId, setPersonId] = useState('')
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (personId) navigate(`/finance/payroll/${personId}?check=new`)
+  }
+
+  return (
+    <dialog ref={dialogRef} className="dialog dialog--narrow" onClose={onClose} aria-labelledby="draft-check-title">
+      <form className="form" onSubmit={submit}>
+        <div className="dialog__header">
+          <h2 id="draft-check-title">Draft a payroll check</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </div>
+        <label className="form__field">
+          <span>Pay to</span>
+          <select value={personId} onChange={(event) => setPersonId(event.target.value)} required autoFocus>
+            <option value="">Choose a person…</option>
+            {people.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+                {person.pay_rate ? '' : ' (no pay rate set)'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="form__hint">
+          Next you’ll fill in the pay period and amount. The check is added to their paychecks (and to Payroll,
+          the Finance overview and calendar), and opens ready to print on 8½ × 11 in paper.
+        </p>
+        <div className="inline-form__actions">
+          <button type="submit" className="button" disabled={!personId}>
+            Continue
+          </button>
+          <button type="button" className="button button--secondary" onClick={onClose}>
+            Cancel
+          </button>
+        </div>
+      </form>
+    </dialog>
   )
 }

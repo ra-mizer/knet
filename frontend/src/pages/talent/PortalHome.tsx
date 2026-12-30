@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
+import { Avatar } from '../../components/Avatar'
 import { addDays, dayKey, eventDays, formatDay, formatTime, formatTimeRange, timeAgo, weekStart, zonedIso } from '../../format'
 import { useFetch } from '../../hooks/useFetch'
 import { SlackLink } from '../dashboard/SlackLink'
@@ -126,6 +127,7 @@ function TodayAndWeek({ overview }: { overview: PortalOverview }) {
 }
 
 function ShowCard() {
+  const { user } = useAuth()
   const { data, error } = useFetch<PortalShow>('/talent-portal/show/')
   const number = (value: number | null) => (value === null ? '—' : value.toLocaleString())
   return (
@@ -137,6 +139,7 @@ function ShowCard() {
       {data && !data.show && <p className="muted">You’re not on a show yet. Production will add you.</p>}
       {data?.show && (
         <>
+          {user && <Avatar person={user} size={72} className="talent-show__photo" />}
           <p className="talent-show__name">{data.show.name}</p>
           <p className="muted talent-show__when">
             {[

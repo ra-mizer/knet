@@ -5,6 +5,8 @@ from .models import Task
 
 class TaskSerializer(serializers.ModelSerializer):
     assigned_to_name = serializers.CharField(source="assigned_to.get_full_name", read_only=True, default=None)
+    # Only for talent, whose names the crew sees with a picture.
+    assigned_to_photo = serializers.ImageField(source="assigned_to.influencer.photo", read_only=True, default=None)
     department_name = serializers.CharField(source="department.name", read_only=True, default=None)
     created_by_name = serializers.CharField(source="created_by.get_full_name", read_only=True, default=None)
     is_overdue = serializers.BooleanField(read_only=True)
@@ -17,6 +19,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "description",
             "assigned_to",
             "assigned_to_name",
+            "assigned_to_photo",
             "department",
             "department_name",
             "due_date",

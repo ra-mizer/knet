@@ -6,6 +6,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from accounts.permissions import ReadOnlyOrManagerLevel
+from talent.pictures import set_profile_picture
 
 from .models import Influencer, InfluencerNote, TravelArrangement
 from .serializers import (
@@ -45,7 +46,7 @@ class InfluencerViewSet(viewsets.ModelViewSet):
         influencer = self.get_object()
         serializer = InfluencerPhotoSerializer(influencer, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        set_profile_picture(influencer, serializer.validated_data["photo"])
         return Response(InfluencerSerializer(influencer, context=self.get_serializer_context()).data)
 
 

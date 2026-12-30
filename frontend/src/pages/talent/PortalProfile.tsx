@@ -1,6 +1,9 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError, fieldErrors } from '../../api'
+import type { User } from '../../auth/roles'
+import { useAuth } from '../../auth/useAuth'
+import { TalentPhoto } from '../../components/TalentPhoto'
 import { RowsEditor, type Row } from '../../components/RowsEditor'
 import { useFetch } from '../../hooks/useFetch'
 import { INFLUENCER_PLATFORMS, type TravelArrangement } from '../../types'
@@ -36,7 +39,15 @@ type ListField = (typeof LIST_FIELDS)[number]
 
 /** Talent: their own profile. The crew sees the same details under Cast/Talent. */
 export function PortalProfilePage() {
+  const { setUser } = useAuth()
   const profile = useFetch<PortalProfile>('/talent-portal/profile/')
+  // The menu bar and the top of this page both show it.
+  const photoChanged = () => {
+    profile.reload()
+    api<User>('/auth/me/')
+      .then(setUser)
+      .catch(() => {}) // The menu bar catches up on the next page load.
+  }
   return (
     <PortalPage icon="user" title="Profile" subtitle="What production knows about you. Keep it up to date.">
       {() =>
@@ -45,7 +56,7 @@ export function PortalProfilePage() {
             <Summary profile={profile.data} />
             <DetailsForm profile={profile.data} />
             <Travel />
-            <MyFiles />
+            <MyFiles onPhotoChange={photoChanged} />
             <SentMedia />
           </>
         ) : (
@@ -59,8 +70,11 @@ export function PortalProfilePage() {
 function Summary({ profile }: { profile: PortalProfile }) {
   return (
     <div className="tile">
-      <p className="talent-show__name">{profile.name}</p>
-      <p className="muted talent-show__when">
+      <div className="profile-summary">
+        <TalentPhoto name={profile.name} photo={profile.photo} size={96} />
+        <div>
+          <p className="talent-show__name">{profile.name}</p>
+          <p className="muted talent-show__when">
         {[
           profile.talent_label,
           profile.show_name ?? 'Not on a show yet',
@@ -69,7 +83,10 @@ function Summary({ profile }: { profile: PortalProfile }) {
         ]
           .filter(Boolean)
           .join(' · ')}
-      </p>
+          </p>
+          <a href="#pictures">{profile.photo ? 'Change profile picture' : 'Add a profile picture'}</a>
+        </div>
+      </div>
       <nav className="profile-jump" aria-label="On this page">
         <a href="#details">Details</a>
         <a href="#travel">Travel and accommodations</a>

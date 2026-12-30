@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api'
 import { NavIcon } from '../../components/NavIcon'
+import { TalentName } from '../../components/TalentPhoto'
 import { useFetch } from '../../hooks/useFetch'
 import '../finance/finance.css'
 import type { TalentStatsRow } from './types'
@@ -109,7 +110,9 @@ export function TalentStatsPage() {
               {rows.map((row) => (
                 <tr key={row.influencer}>
                   <td data-label="Name">
-                    <strong>{row.name}</strong>
+                    <TalentName name={row.name} photo={row.photo}>
+                      <strong>{row.name}</strong>
+                    </TalentName>
                   </td>
                   <td data-label="Show">
                     {row.show_name}

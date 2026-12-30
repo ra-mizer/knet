@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { TalentName } from '../../../components/TalentPhoto'
 import { useFetch } from '../../../hooks/useFetch'
 import type { FoodAllergies, FoodAllergyPerson } from '../../../types'
 import { CulinaryShell } from './CulinaryShell'
@@ -83,13 +84,15 @@ function AllergyList() {
               {shown.map((person) => (
                 <tr key={`${person.kind}-${person.id}`}>
                   <td>
-                    {person.kind === 'influencer' ? (
-                      <Link to={`/influencers/${person.id}`}>
+                    <TalentName name={person.name} photo={person.photo}>
+                      {person.kind === 'influencer' ? (
+                        <Link to={`/influencers/${person.id}`}>
+                          <strong>{person.name}</strong>
+                        </Link>
+                      ) : (
                         <strong>{person.name}</strong>
-                      </Link>
-                    ) : (
-                      <strong>{person.name}</strong>
-                    )}
+                      )}
+                    </TalentName>
                   </td>
                   <td>{describe(person)}</td>
                   <td className="food-allergies__list">{person.food_allergies || '—'}</td>

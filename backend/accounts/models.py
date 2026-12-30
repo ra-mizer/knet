@@ -184,6 +184,12 @@ class User(AbstractUser):
         return self.role in (self.Role.SITE_MANAGER, self.Role.DIRECTOR, self.Role.ASSISTANT)
 
     @property
+    def picture(self):
+        """The picture to show for them. Talent's is the one on the roster."""
+        person = getattr(self, "influencer", None) if self.is_talent else None
+        return person.photo if person else self.profile_picture
+
+    @property
     def can_see_talent_media(self):
         return self.is_manager_level or (self.is_media_team and not self.is_talent)
 

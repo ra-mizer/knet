@@ -23,7 +23,7 @@ export interface TalentMessage {
   id: number
   body: string
   to_everyone: boolean
-  recipients: { influencer: number; name: string; slack_status: TalentSlackStatus; slack_status_display: string }[]
+  recipients: { influencer: number; name: string; photo: string | null; slack_status: TalentSlackStatus; slack_status_display: string }[]
   sent_by_name: string | null
   created_at: string
 }
@@ -32,6 +32,7 @@ export interface TalentMessage {
 export interface TalentRosterRow {
   id: number
   name: string
+  photo: string | null
   talent_label: string
   role_display: string
   phone: string
@@ -105,6 +106,7 @@ export interface TalentMedia {
   id: number
   influencer: number | null
   influencer_name: string | null
+  influencer_photo: string | null
   title: string
   notes: string
   kind: 'photo' | 'video' | 'audio'
@@ -119,6 +121,7 @@ export interface TalentMedia {
 export interface TalentStatsRow {
   influencer: number
   name: string
+  photo: string | null
   show: number
   show_name: string
   season: number | null
@@ -166,5 +169,7 @@ export interface TalentFile {
   size: number | null
   /** Hidden from staff who aren't Directors, Assistants or Site Managers. */
   managers_only: boolean
+  /** Pictures: the one shown for them across K-Net. */
+  is_profile_picture: boolean
   created_at: string
 }

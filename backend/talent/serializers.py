@@ -45,11 +45,12 @@ class TalentEventSerializer(serializers.ModelSerializer):
 
 class TalentMessageRecipientSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source="influencer.name", read_only=True)
+    photo = serializers.ImageField(source="influencer.photo", read_only=True)
     slack_status_display = serializers.CharField(source="get_slack_status_display", read_only=True)
 
     class Meta:
         model = TalentMessageRecipient
-        fields = ["influencer", "name", "slack_status", "slack_status_display"]
+        fields = ["influencer", "name", "photo", "slack_status", "slack_status_display"]
 
 
 class TalentMessageSerializer(serializers.ModelSerializer):
@@ -104,6 +105,7 @@ class TalentRosterSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "name",
+            "photo",
             "talent_label",
             "role_display",
             "phone",
@@ -199,6 +201,7 @@ class TalentMediaSerializer(serializers.ModelSerializer):
     """A finished upload, for the person who sent it and the media team."""
 
     influencer_name = serializers.CharField(source="influencer.name", read_only=True, default=None)
+    influencer_photo = serializers.ImageField(source="influencer.photo", read_only=True, default=None)
     downloaded_by_name = serializers.CharField(source="downloaded_by.get_full_name", read_only=True, default=None)
     kind = serializers.CharField(read_only=True)
     file_name = serializers.CharField(read_only=True)
@@ -209,6 +212,7 @@ class TalentMediaSerializer(serializers.ModelSerializer):
             "id",
             "influencer",
             "influencer_name",
+            "influencer_photo",
             "title",
             "notes",
             "kind",
@@ -305,8 +309,8 @@ class TalentFileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TalentFile
-        fields = ["id", "influencer", "kind", "title", "file", "file_name", "size", "managers_only", "created_at"]
-        read_only_fields = ["influencer"]
+        fields = ["id", "influencer", "kind", "title", "file", "file_name", "size", "managers_only", "is_profile_picture", "created_at"]
+        read_only_fields = ["influencer", "is_profile_picture"]
 
     def get_size(self, item):
         try:

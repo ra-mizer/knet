@@ -194,6 +194,8 @@ class TalentFile(models.Model):
     file = models.FileField(upload_to="talent-files/%Y/%m/", storage=private_storage)
     # For things like IDs and tax forms: hidden from the rest of the crew.
     managers_only = models.BooleanField(default=False)
+    # Pictures: K-Net shows a copy of this one wherever they appear (talent.pictures).
+    is_profile_picture = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

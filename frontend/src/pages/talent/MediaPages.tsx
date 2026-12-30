@@ -5,6 +5,7 @@ import { canSeeTalentMedia } from '../../auth/roles'
 import { useAuth } from '../../auth/useAuth'
 import { NavIcon } from '../../components/NavIcon'
 import { formatDateTime } from '../../format'
+import { TalentName } from '../../components/TalentPhoto'
 import { useFetch } from '../../hooks/useFetch'
 import { DashboardSection } from '../dashboard/DashboardSection'
 import { ForbiddenPage } from '../ForbiddenPage'
@@ -313,7 +314,12 @@ function MediaCard({ item, base, team, onChange }: { item: TalentMedia; base: st
         )}
       </div>
       <strong className="media-card__title">{item.title}</strong>
-      {team && <span>{item.influencer_name ?? 'No longer on the roster'}</span>}
+      {team &&
+        (item.influencer_name ? (
+          <TalentName name={item.influencer_name} photo={item.influencer_photo} size={24} />
+        ) : (
+          <span>No longer on the roster</span>
+        ))}
       <span className="muted media-card__meta">
         {fileSize(item.size)} · {formatDateTime(item.created_at)}
       </span>

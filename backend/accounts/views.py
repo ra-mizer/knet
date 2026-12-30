@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from notifications import slack
 from schedule.models import crew_calls
+from talent.pictures import set_profile_picture
 from tasks.models import Task
 from tasks.onboarding import add_starter_tasks
 
@@ -287,7 +288,11 @@ class ProfilePictureView(APIView):
     def post(self, request):
         serializer = ProfilePictureSerializer(request.user, data=request.data)
         serializer.is_valid(raise_exception=True)
-        serializer.save()
+        person = getattr(request.user, "influencer", None) if request.user.is_talent else None
+        if person:  # Talent have one picture, shared with the roster.
+            set_profile_picture(person, serializer.validated_data["profile_picture"])
+        else:
+            serializer.save()
         return Response(ProfileSerializer(request.user, context={"request": request}).data)
 
 

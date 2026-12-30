@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, ApiError, fieldErrors } from '../../api'
 import { useAuth } from '../../auth/useAuth'
 import { NavIcon } from '../../components/NavIcon'
+import { TalentName } from '../../components/TalentPhoto'
 import { formatDateTime } from '../../format'
 import { useFetch } from '../../hooks/useFetch'
 import type { ProductionSettings } from '../../types'
@@ -57,8 +58,18 @@ export function TalentCalendarPage() {
         )}
         itemFooter={(item) => (
           <span className="talent-item__footer">
-            <span className="muted">
-              For {item.influencer_names?.length ? item.influencer_names.join(', ') : 'all talent'}
+            <span className="muted talent-item__people">
+              For{' '}
+              {item.influencers?.length
+                ? item.influencers.map((id, index) => (
+                    <TalentName
+                      key={id}
+                      name={item.influencer_names?.[index] ?? 'Unknown'}
+                      photo={roster.data?.find((person) => person.id === id)?.photo}
+                      size={22}
+                    />
+                  ))
+                : 'all talent'}
             </span>
             <button type="button" className="text-button" onClick={() => setDialog({ item, day: today })}>
               Edit
@@ -215,7 +226,7 @@ function SentMessage({ message }: { message: TalentMessage }) {
         <ul className="talent-sent__people">
           {recipients.map((recipient) => (
             <li key={recipient.influencer}>
-              {recipient.name}
+              <TalentName name={recipient.name} photo={recipient.photo} size={24} />
               <span className={recipient.slack_status === 'sent' ? 'muted' : 'talent-sent__problem'}>
                 {recipient.slack_status_display}
               </span>
@@ -335,7 +346,9 @@ function LoginRow({
   return (
     <li className="talent-login">
       <div>
-        <Link to={`/influencers/${person.id}`}>{person.name}</Link>
+        <TalentName name={person.name} photo={person.photo} size={32}>
+          <Link to={`/influencers/${person.id}`}>{person.name}</Link>
+        </TalentName>
         <span className="muted talent-login__meta">
           {person.has_login
             ? person.last_login

@@ -1,6 +1,8 @@
+import { TalentName } from '../../components/TalentPhoto'
+
 interface TalentPickerProps {
   legend: string
-  people: { id: number; name: string }[]
+  people: { id: number; name: string; photo?: string | null }[]
   everyone: boolean
   picked: number[]
   onEveryone: (everyone: boolean) => void
@@ -32,7 +34,7 @@ export function TalentPicker({ legend, people, everyone, picked, onEveryone, onP
                   onPicked(e.target.checked ? [...picked, person.id] : picked.filter((id) => id !== person.id))
                 }
               />
-              <span>{person.name}</span>
+              <TalentName name={person.name} photo={person.photo} size={24} />
             </label>
           ))}
         </div>

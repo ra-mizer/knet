@@ -183,6 +183,7 @@ class ProfileSerializer(UserSerializer):
     """The signed-in user's own account. Role, department and crew status are
     managed by Directors / Assistants, so they're read-only here."""
 
+    profile_picture = serializers.ImageField(source="picture", read_only=True)
     # Roles this person may give others, so the app only offers those choices.
     assignable_roles = serializers.SerializerMethodField()
     # Whether the server has Slack set up, so the app only offers the setting then.
@@ -207,7 +208,6 @@ class ProfileSerializer(UserSerializer):
             "head_of_department",
             "is_active_crew",
             "is_media_team",
-            "profile_picture",
             "pending_email",
             "next_email_change",
         ]

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, fieldErrors } from '../../api'
 import { NavIcon } from '../../components/NavIcon'
+import { TalentName } from '../../components/TalentPhoto'
 import { useFetch } from '../../hooks/useFetch'
 import {
   CHALLENGE_LOCATIONS,
@@ -408,7 +409,7 @@ function ChallengeForm({ challenge }: { challenge: Challenge | null }) {
                   checked={form.participants.includes(person.id)}
                   onChange={() => toggleParticipant(person.id)}
                 />
-                {person.name}
+                <TalentName name={person.name} photo={person.photo} size={24} />
               </label>
             ))}
           </div>

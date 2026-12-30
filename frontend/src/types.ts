@@ -42,6 +42,8 @@ export interface Task {
   description: string
   assigned_to: number | null
   assigned_to_name: string | null
+  /** Only for talent with a picture. */
+  assigned_to_photo: string | null
   department: number | null
   department_name: string | null
   due_date: string | null
@@ -956,6 +958,7 @@ export interface FoodAllergyPerson {
   kind: 'staff' | 'influencer'
   id: number
   name: string
+  photo: string | null
   role_display: string
   title: string
   department_name: string | null

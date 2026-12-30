@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.utils.dateparse import parse_date, parse_datetime
@@ -31,6 +32,7 @@ from . import delivery, instagram
 from .access import CanSeeTalentMedia, CrewReadManagersDelete, IsActiveTalent
 from .files import CHUNK_BYTES, file_response
 from .models import TalentEvent, TalentFile, TalentMedia, TalentMessage, TalentStats
+from .pictures import clear_profile_picture, set_profile_picture
 from .serializers import (
     NewMediaSerializer,
     NewTalentSerializer,
@@ -204,6 +206,7 @@ class TalentStatsView(APIView):
                 {
                     "influencer": person.pk,
                     "name": person.name,
+                    "photo": person.photo.url if person.photo else None,
                     "show": person.show_id,
                     "show_name": person.show.name,
                     "season": person.season,
@@ -272,9 +275,19 @@ class TalentFileViewSet(mixins.ListModelMixin, mixins.DestroyModelMixin, viewset
         person = self.request.query_params.get("influencer", "")
         return files.filter(influencer=person) if person.isdigit() else files
 
+    def perform_destroy(self, instance):
+        _delete_file(instance)
+
     @action(detail=True, methods=["get"])
     def file(self, request, pk=None):
         return _send_file(request, self.get_object())
+
+
+def _delete_file(item):
+    """Deleting the picture they use as their profile picture takes that down too."""
+    if item.is_profile_picture:
+        clear_profile_picture(item.influencer)
+    item.delete()
 
 
 # The portal
@@ -540,3 +553,18 @@ class PortalFileViewSet(
     @action(detail=True, methods=["get"])
     def file(self, request, pk=None):
         return _send_file(request, self.get_object())
+
+    def perform_destroy(self, instance):
+        _delete_file(instance)
+
+    @action(detail=True, methods=["post", "delete"], url_path="profile-picture")
+    def profile_picture(self, request, pk=None):
+        """POST shows this picture for them across K-Net; DELETE stops."""
+        picture = get_object_or_404(self.get_queryset(), pk=pk, kind=TalentFile.Kind.PICTURE)
+        if request.method == "POST":
+            with picture.file.open("rb") as handle:
+                set_profile_picture(picture.influencer, handle, picture)
+        elif picture.is_profile_picture:
+            clear_profile_picture(picture.influencer)
+        picture.refresh_from_db()
+        return Response(self.get_serializer(picture).data)

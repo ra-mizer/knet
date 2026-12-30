@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { SortHeader, useSort } from '../../components/sorting'
 import { TaskFormDialog } from '../../components/TaskFormDialog'
 import { formatDay } from '../../format'
+import { TalentName } from '../../components/TalentPhoto'
 import { useFetch } from '../../hooks/useFetch'
 import type { Department, StaffOverviewRow, Task, TaskStatus } from '../../types'
 import { Stat } from '../finance/shared'
@@ -226,7 +227,9 @@ export function TaskManagementPage() {
                     </td>
                     <td data-label="Assigned to">
                       {task.assigned_to && talentIds.has(task.assigned_to) ? (
-                        `${task.assigned_to_name} (talent)`
+                        <TalentName name={task.assigned_to_name ?? ''} photo={task.assigned_to_photo} size={24}>
+                          {task.assigned_to_name} (talent)
+                        </TalentName>
                       ) : task.assigned_to ? (
                         <Link to={`/staff-manager/scheduling?person=${task.assigned_to}`}>{task.assigned_to_name}</Link>
                       ) : (

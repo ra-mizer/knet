@@ -46,7 +46,7 @@ class TaskViewSet(viewsets.ModelViewSet):
     serializer_class = TaskSerializer
 
     def get_queryset(self):
-        tasks = Task.objects.select_related("assigned_to", "department", "created_by")
+        tasks = Task.objects.select_related("assigned_to__influencer", "department", "created_by")
         user = self.request.user
         if self.request.query_params.get("mine") in ("1", "true"):
             return tasks.filter(visible_to(user))

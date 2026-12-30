@@ -1,3 +1,4 @@
+import { TalentName } from '../../components/TalentPhoto'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
@@ -93,7 +94,11 @@ export function StaffTasks({ summary }: { summary: StaffTaskSummary }) {
                   <span className="task__title">{task.title}</span>
                   <span className="task__meta">
                     <span className="task__who">
-                      {task.assigned_to_name || 'Unassigned'}
+                      {task.assigned_to_name && task.assigned_to_photo ? (
+                        <TalentName name={task.assigned_to_name} photo={task.assigned_to_photo} size={24} />
+                      ) : (
+                        task.assigned_to_name || 'Unassigned'
+                      )}
                       {task.department_name ? ` · ${task.department_name}` : ''}
                     </span>
                     <PriorityBadge task={task} />

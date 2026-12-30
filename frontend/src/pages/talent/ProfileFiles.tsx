@@ -24,7 +24,8 @@ interface FilesProps {
 function useRemove(base: string, onChange: () => void) {
   const [error, setError] = useState('')
   const remove = async (file: TalentFile) => {
-    if (!window.confirm(`Delete “${file.title || file.file_name}”? This can’t be undone.`)) return
+    const also = file.is_profile_picture ? ' It’s the profile picture, so that comes down too.' : ''
+    if (!window.confirm(`Delete “${file.title || file.file_name}”?${also} This can’t be undone.`)) return
     setError('')
     try {
       await api(`${base}/${file.id}/`, { method: 'DELETE' })
@@ -36,7 +37,13 @@ function useRemove(base: string, onChange: () => void) {
   return { remove, error }
 }
 
-function Pictures({ files, failed, base, canDelete, onChange }: FilesProps) {
+interface PicturesProps extends FilesProps {
+  /** Talent only: makes one their profile picture, or stops using it. */
+  onUse?: (file: TalentFile) => void
+  busy?: boolean
+}
+
+function Pictures({ files, failed, base, canDelete, onChange, onUse, busy }: PicturesProps) {
   const { remove, error } = useRemove(base, onChange)
   if (!files) return <p className="muted">{failed ? 'Couldn’t load the pictures.' : 'Loading…'}</p>
   return (
@@ -50,7 +57,13 @@ function Pictures({ files, failed, base, canDelete, onChange }: FilesProps) {
               <a href={src} target="_blank" rel="noreferrer">
                 <img src={src} alt={file.title || file.file_name} loading="lazy" />
               </a>
+              {file.is_profile_picture && <span className="badge badge--muted">Profile picture</span>}
               <span className="media-card__actions">
+                {onUse && (
+                  <button type="button" className="text-button" onClick={() => onUse(file)} disabled={busy}>
+                    {file.is_profile_picture ? 'Stop using' : 'Use as profile picture'}
+                  </button>
+                )}
                 <a href={`${src}?download=1`} className="text-button">
                   Download
                 </a>
@@ -111,7 +124,7 @@ function Documents({ files, failed, base, canDelete, onChange }: FilesProps) {
 }
 
 /** Talent's own pictures and documents, with room to add more. */
-export function MyFiles() {
+export function MyFiles({ onPhotoChange }: { onPhotoChange: () => void }) {
   const base = '/talent-portal/files'
   const files = useFetch<TalentFile[]>(`${base}/`)
   const pictures = files.data?.filter((file) => file.kind === 'picture')
@@ -119,6 +132,20 @@ export function MyFiles() {
   const [busy, setBusy] = useState(false)
   const [pictureError, setPictureError] = useState('')
   const shared = { failed: !!files.error, base, canDelete: true, onChange: files.reload }
+
+  const choose = async (file: TalentFile) => {
+    setBusy(true)
+    setPictureError('')
+    try {
+      await api(`${base}/${file.id}/profile-picture/`, { method: file.is_profile_picture ? 'DELETE' : 'POST' })
+      files.reload()
+      onPhotoChange()
+    } catch (err) {
+      setPictureError(problem(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const addPicture = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -145,8 +172,17 @@ export function MyFiles() {
         <h2 id="pictures-title" className="talent-side__title">
           Pictures
         </h2>
-        <p className="muted">Up to three, optional. JPG, PNG, GIF or WebP.</p>
-        <Pictures files={pictures} {...shared} />
+        <p className="muted">Up to three, optional. JPG, PNG, GIF or WebP. Pick one as your profile picture to show it across K-Net.</p>
+        <Pictures
+          files={pictures}
+          {...shared}
+          onChange={() => {
+            files.reload()
+            onPhotoChange()
+          }}
+          onUse={choose}
+          busy={busy}
+        />
         {pictureError && (
           <p className="form__error" role="alert">
             {pictureError}

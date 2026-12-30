@@ -139,7 +139,8 @@ Everyone on the Cast/Talent roster is a Talent user, with or without a login. Th
 them with everyone else, and **Add user > Role: Talent** gives someone on the roster a login or adds a new person.
 
 **Profile:** talent edit their own bio, links, contact details, emergency contacts, allergies, diet, needs, agents and
-travel, and add up to three pictures and any documents. It's the same record the crew sees and edits under Cast/Talent.
+travel, and add up to three pictures and any documents. One picture can be their profile picture, shown wherever K-Net
+lists them; it's the same one the crew sets under Cast/Talent and they can upload on Account (`talent/pictures.py`). It's the same record the crew sees and edits under Cast/Talent.
 Emergency contacts, disabilities and documents marked for directors and assistants are hidden from other staff. Talent
 see their lodging but only the crew changes it, along with their name and show. Everyone new is put on a show (season
 optional).

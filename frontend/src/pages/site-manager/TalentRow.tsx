@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../../api'
+import { TalentName } from '../../components/TalentPhoto'
 import { timeAgo } from '../../format'
 import type { TalentRosterRow } from '../talent/types'
 
@@ -44,7 +45,9 @@ export function TalentRow({ person, slackOn, onAddLogin, onChooseShow, onIssued,
   return (
     <tr className={person.is_active ? undefined : 'is-inactive'}>
       <td data-label="Name">
-        <strong>{person.name}</strong>
+        <TalentName name={person.name} photo={person.photo}>
+          <strong>{person.name}</strong>
+        </TalentName>
         {(person.login_email || person.email) && (
           <span className="fin-sub">{person.login_email || person.email}</span>
         )}

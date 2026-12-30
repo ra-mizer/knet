@@ -238,6 +238,10 @@
   font-size: 1.1rem;
 }
 
+.talent-show__photo {
+  margin-bottom: 0.6rem;
+}
+
 .talent-show__name {
   margin: 0;
   font-size: 1.1rem;
@@ -495,4 +499,34 @@
   margin-top: 1rem;
   padding-top: 1rem;
   border-top: 1px solid var(--knet-gray-300);
+}
+
+.profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  align-items: center;
+}
+
+.talent-item__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+}
+
+.profile-pictures .badge {
+  margin-top: 0.4rem;
+}
+
+.profile-pictures .media-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1rem;
+  margin-top: 0.4rem;
+}
+
+.profile-pictures .media-card__actions .text-button {
+  padding-inline: 0;
+  text-align: left;
 }

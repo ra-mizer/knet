@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { isDirectorLevel } from '../../auth/roles'
 import { useAuth } from '../../auth/useAuth'
+import { TalentName } from '../../components/TalentPhoto'
 import { useFetch } from '../../hooks/useFetch'
 import type { InfluencerRow, Show } from '../../types'
 import { ShowDetails } from './ShowDetails'
@@ -76,9 +77,11 @@ export function ShowPage() {
               {influencers.map((influencer) => (
                 <tr key={influencer.id}>
                   <td data-label="Name">
-                    <Link to={`/influencers/${influencer.id}`} className="fin-person-link">
-                      {influencer.name}
-                    </Link>
+                    <TalentName name={influencer.name} photo={influencer.photo}>
+                      <Link to={`/influencers/${influencer.id}`} className="fin-person-link">
+                        {influencer.name}
+                      </Link>
+                    </TalentName>
                   </td>
                   <td data-label="Season">{influencer.season ?? <span className="muted">—</span>}</td>
                   <td data-label="Week">{influencer.week ?? <span className="muted">—</span>}</td>

@@ -594,7 +594,7 @@ class TalentMediaTests(APITestCase):
         self.assertTrue(response.data["is_media_team"])
 
 
-class PortalProfileTests(APITestCase):
+class ProfileFilesCase(APITestCase):
     PROFILE = "/api/talent-portal/profile/"
     TRAVEL = "/api/talent-portal/travel/"
     FILES = "/api/talent-portal/files/"
@@ -626,6 +626,8 @@ class PortalProfileTests(APITestCase):
         Image.new("RGB", (4, 4)).save(body, "PNG")
         return body.getvalue()
 
+
+class PortalProfileTests(ProfileFilesCase):
     def test_what_they_enter_is_on_the_crews_profile(self):
         changes = {
             "bio": "Hi",
@@ -741,3 +743,106 @@ class PortalProfileTests(APITestCase):
         self.assertIsNone(bo.show)
         data = self.client.post(url, {"email": "bo@test.com", "show": show.pk, "season": 1}, format="json").data
         self.assertEqual((data["show_name"], data["season"], data["has_login"]), ("Battle", 1, True))
+
+
+class ProfilePictureTests(ProfileFilesCase):
+    """One picture of someone, wherever K-Net shows them."""
+
+    def setUp(self):
+        super().setUp()
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.public = Path(folder.name)
+        settings = override_settings(MEDIA_ROOT=folder.name)
+        settings.enable()
+        self.addCleanup(settings.disable)
+        self.show = Show.objects.create(name="Battle", description="A show")
+        Influencer.objects.filter(pk=self.ava.pk).update(show=self.show, food_allergies="Nuts")
+
+    def photos(self):
+        return [path for path in self.public.rglob("*") if path.is_file()]
+
+    def use(self, picture, method="post"):
+        return getattr(self.client, method)(f"{self.FILES}{picture}/profile-picture/")
+
+    def test_it_shows_everywhere(self):
+        first = self.add("me.png", self.picture(), "picture").data
+        self.assertFalse(first["is_profile_picture"])
+        self.assertTrue(self.use(first["id"]).data["is_profile_picture"])
+        self.assertEqual(len(self.photos()), 1)
+        with Image.open(self.photos()[0]) as image:
+            self.assertEqual(image.format, "JPEG")
+        name = self.photos()[0].name
+        self.assertIn(name, self.client.get("/api/auth/me/").data["profile_picture"])
+        self.assertIn(name, self.client.get(self.PROFILE).data["photo"])
+
+        self.client.force_login(self.director)
+        task = {"title": "Pack", "assigned_to": self.ava.user.pk}
+        self.assertEqual(self.client.post("/api/tasks/", task, format="json").status_code, 201)
+        self.client.post("/api/talent/messages/", {"body": "Hi", "to_everyone": True}, format="json")
+        for url in (
+            "/api/influencers/",
+            f"/api/influencers/{self.ava.pk}/",
+            "/api/talent/roster/",
+            "/api/talent/stats/",
+            "/api/talent/messages/",
+            "/api/culinary/food-allergies/",
+            "/api/tasks/",
+        ):
+            with self.subTest(url):
+                self.assertContains(self.client.get(url), name)
+
+    def test_changing_and_removing_it(self):
+        one = self.add("one.png", self.picture(), "picture").data["id"]
+        two = self.add("two.png", self.picture(), "picture").data["id"]
+        self.use(one)
+        self.use(two)
+        chosen = {f["id"]: f["is_profile_picture"] for f in self.client.get(self.FILES).data}
+        self.assertEqual(chosen, {one: False, two: True})
+        self.assertEqual(len(self.photos()), 1)
+        # Deleting a different picture leaves it; deleting this one takes it down.
+        self.client.delete(f"{self.FILES}{one}/")
+        self.assertEqual(len(self.photos()), 1)
+        self.client.delete(f"{self.FILES}{two}/")
+        self.assertEqual(self.photos(), [])
+        self.assertIsNone(self.client.get(self.PROFILE).data["photo"])
+
+        three = self.add("three.png", self.picture(), "picture").data["id"]
+        self.use(three)
+        self.assertFalse(self.use(three, "delete").data["is_profile_picture"])
+        self.assertIsNone(self.client.get("/api/auth/me/").data["profile_picture"])
+
+    def test_the_account_page_and_the_crew_set_the_same_one(self):
+        mine = self.add("me.png", self.picture(), "picture").data["id"]
+        self.use(mine)
+        upload = {"profile_picture": SimpleUploadedFile("new.png", self.picture())}
+        account = self.client.post("/api/auth/me/picture/", upload, format="multipart")
+        self.assertEqual(account.status_code, 200, account.data)
+        self.assertFalse(self.client.get(self.FILES).data[0]["is_profile_picture"])
+        self.assertIn(self.photos()[0].name, account.data["profile_picture"])
+        self.client.force_login(self.director)
+        crew = self.client.post(
+            f"/api/influencers/{self.ava.pk}/photo/",
+            {"photo": SimpleUploadedFile("crew.png", self.picture())},
+            format="multipart",
+        )
+        self.assertIn(self.photos()[0].name, crew.data["photo"])
+        self.assertEqual(len(self.photos()), 1)
+
+    def test_only_their_own_pictures(self):
+        document = self.add().data["id"]
+        self.assertEqual(self.use(document).status_code, 404)
+        mine = self.add("me.png", self.picture(), "picture").data["id"]
+        self.client.force_login(make_talent("Bo", "bo@test.com").user)
+        self.assertEqual(self.use(mine).status_code, 404)
+        self.client.force_login(self.director)
+        self.assertEqual(self.use(mine).status_code, 403)
+
+    def test_location_is_left_out(self):
+        exif = Image.Exif()
+        exif[0x010F] = "PhoneMaker"
+        body = BytesIO()
+        Image.new("RGB", (2000, 1000)).save(body, "JPEG", exif=exif)
+        self.use(self.add("me.jpg", body.getvalue(), "picture").data["id"])
+        with Image.open(self.photos()[0]) as image:
+            self.assertEqual((image.size, len(image.getexif())), ((800, 400), 0))

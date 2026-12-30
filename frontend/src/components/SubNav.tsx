@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { canSee, isInItem, linkPath, NAV_ITEMS, type NavItem } from '../navigation'
+import { canSee, isInItem, linkPath, navItemsFor, type NavItem } from '../navigation'
 
 /** The deepest of `items` the page is in, so /finance/payroll/5 highlights Payroll (not Overview). */
 const currentOf = (items: NavItem[], pathname: string) =>
@@ -13,7 +13,7 @@ export function SubNav() {
   const { user } = useAuth()
   const { pathname } = useLocation()
 
-  const section = NAV_ITEMS.find((item) => item.children && canSee(item, user) && isInItem(pathname, item))
+  const section = navItemsFor(user).find((item) => item.children && canSee(item, user) && isInItem(pathname, item))
   if (!section?.children) return null
 
   const rows: { label: string; items: NavItem[] }[] = []

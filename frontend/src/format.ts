@@ -35,6 +35,9 @@ export function addDays(day: string, amount: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+/** Monday of the week a day is in. */
+export const weekStart = (day: string) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7))
+
 /** Formats a "YYYY-MM-DD" date, e.g. { weekday: 'short' } gives "Mon". */
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(parseDay(day))

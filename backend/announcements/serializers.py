@@ -9,7 +9,7 @@ class AnnouncementSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Announcement
-        fields = ["id", "title", "body", "pinned", "created_by_name", "created_at", "updated_at"]
+        fields = ["id", "title", "body", "pinned", "audience", "created_by_name", "created_at", "updated_at"]
 
 
 class AlertSerializer(serializers.ModelSerializer):

@@ -1,8 +1,9 @@
 import { useAuth } from '../../auth/useAuth'
-import { isManagerLevel } from '../../auth/roles'
+import { canSeeTalentMedia, isManagerLevel } from '../../auth/roles'
 import { formatDay } from '../../format'
 import { useFetch } from '../../hooks/useFetch'
 import type { Dashboard } from '../../types'
+import { TalentMediaSection } from '../talent/MediaPages'
 import { AnnouncementsSection } from './AnnouncementsSection'
 import { DailyRundown } from './DailyRundown'
 import { ShareSection } from './ShareSection'
@@ -58,6 +59,7 @@ export function DashboardPage() {
       />
       <YourTasks tasks={data.my_tasks} onChange={reload} />
       {data.staff_tasks && <StaffTasks summary={data.staff_tasks} />}
+      {canSeeTalentMedia(user) && <TalentMediaSection />}
       <DailyRundown events={data.daily_rundown} today={production.today} timeZone={timeZone} />
       <WeekPreview
         events={data.week_events}

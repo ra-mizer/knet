@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { canSee, isInItem, linkPath, NAV_ITEMS, type NavItem } from '../navigation'
+import { canSee, isInItem, linkPath, navItemsFor, type NavItem } from '../navigation'
 import { Avatar } from './Avatar'
 import { GearIcon } from './GearIcon'
 import { NavIcon } from './NavIcon'
@@ -18,7 +18,7 @@ export function Nav() {
   const [dropdownOn, setDropdownOn] = useState<{ item: string; page: string } | null>(null)
   const isDropdownOpen = (item: NavItem) => dropdownOn?.item === item.path && dropdownOn.page === pathname
 
-  const items = user ? NAV_ITEMS.filter((item) => canSee(item, user)) : []
+  const items = user ? navItemsFor(user).filter((item) => canSee(item, user)) : []
 
   const handleLogout = async () => {
     await logout()
@@ -47,7 +47,8 @@ export function Nav() {
         <div id="site-nav-menu" className={`site-nav__menu${open ? ' is-open' : ''}`}>
           <ul className="site-nav__links">
             {items.map((item) => {
-              const active = isInItem(pathname, item)
+              // The portal's Home is above its other pages, so it only matches exactly.
+              const active = item.path === '/talent' ? pathname === '/talent' : isInItem(pathname, item)
               if (item.dropdown) {
                 const dropdownOpen = isDropdownOpen(item)
                 return (

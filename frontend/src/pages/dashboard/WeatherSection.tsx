@@ -8,18 +8,20 @@ import { WeatherIcon } from './WeatherIcon'
 
 interface WeatherSectionProps {
   canEdit: boolean
+  /** The Talent Portal has its own address for it. */
+  path?: string
   /** Called after the location changes, since it also changes the time zone. */
-  onLocationChange: () => void
+  onLocationChange?: () => void
 }
 
-export function WeatherSection({ canEdit, onLocationChange }: WeatherSectionProps) {
-  const { data, error, loading, reload } = useFetch<Weather>('/weather/')
+export function WeatherSection({ canEdit, onLocationChange, path = '/weather/' }: WeatherSectionProps) {
+  const { data, error, loading, reload } = useFetch<Weather>(path)
   const [editing, setEditing] = useState(false)
 
   const handleSaved = () => {
     setEditing(false)
     reload()
-    onLocationChange()
+    onLocationChange?.()
   }
 
   const action =

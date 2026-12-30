@@ -266,7 +266,8 @@ class PaycheckViewSet(FinanceViewSet):
 
 def _payroll_people():
     return (
-        User.objects.exclude(role=User.Role.SITE_MANAGER)
+        User.objects.crew()
+        .exclude(role=User.Role.SITE_MANAGER)
         .filter(is_active=True)
         .select_related("department", "pay_rate")
         .prefetch_related(Prefetch("paychecks", queryset=Paycheck.objects.prefetch_related("receipts")))

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, ApiError } from '../../api'
-import type { Alert, AlertLevel, Announcement, CallSheetSummary } from '../../types'
+import type { Alert, AlertLevel, Announcement, AnnouncementAudience, CallSheetSummary } from '../../types'
 
 interface AnnouncementsSectionProps {
   announcements: Announcement[]
@@ -78,6 +78,9 @@ export function AnnouncementsSection({
                 <div className="announcement__head">
                   <h3>
                     {item.pinned && <span className="badge">Pinned</span>}
+                    {canEdit && item.audience !== 'everyone' && (
+                      <span className="badge badge--muted">{item.audience === 'talent' ? 'Talent only' : 'Crew only'}</span>
+                    )}
                     {item.title}
                   </h3>
                   {canEdit && (
@@ -173,11 +176,12 @@ function AnnouncementForm({ onSaved, onCancel }: { onSaved: () => void; onCancel
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [pinned, setPinned] = useState(false)
+  const [audience, setAudience] = useState<AnnouncementAudience>('everyone')
   const { error, saving, submit } = useSubmit('/announcements/', onSaved)
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    submit({ title, body, pinned })
+    submit({ title, body, pinned, audience })
   }
 
   return (
@@ -189,6 +193,14 @@ function AnnouncementForm({ onSaved, onCancel }: { onSaved: () => void; onCancel
       <label className="form__field">
         <span>Details</span>
         <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={3} />
+      </label>
+      <label className="form__field">
+        <span>Who sees it</span>
+        <select value={audience} onChange={(event) => setAudience(event.target.value as AnnouncementAudience)}>
+          <option value="everyone">Crew and talent</option>
+          <option value="crew">Crew only</option>
+          <option value="talent">Talent only</option>
+        </select>
       </label>
       <label className="form__check">
         <input type="checkbox" checked={pinned} onChange={(event) => setPinned(event.target.checked)} />

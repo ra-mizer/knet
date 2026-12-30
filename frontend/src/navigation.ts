@@ -1,4 +1,4 @@
-import { canAccess, DEPARTMENT_PAGES, MANAGER_ROLES, type DepartmentPageSlug, type Role, type User } from './auth/roles'
+import { canAccess, DEPARTMENT_PAGES, isTalent, MANAGER_ROLES, type DepartmentPageSlug, type Role, type User } from './auth/roles'
 import type { NavIconName } from './components/NavIcon'
 
 /** Each department page's icon: in the Departments menu and on its page heading. */
@@ -69,6 +69,17 @@ export const NAV_ITEMS: NavItem[] = [
       { label: 'Challenge Planner', path: '/staff-manager/challenge-planner' },
       { label: 'Inventory', path: '/staff-manager/inventory' },
       { label: 'Vehicles', path: '/staff-manager/vehicles' },
+      {
+        label: 'Talent Portal',
+        path: '/staff-manager/talent',
+        children: [
+          { label: 'Talent Calendar', path: '/staff-manager/talent' },
+          { label: 'Text Talent', path: '/staff-manager/talent/texts' },
+          { label: 'Rankings & Stats', path: '/staff-manager/talent/stats' },
+          { label: 'Talent Media', path: '/talent-media' },
+          { label: 'Talent Logins', path: '/staff-manager/talent/logins' },
+        ],
+      },
     ],
   },
   { label: 'Cast/Talent', path: '/influencers', icon: 'star' },
@@ -144,6 +155,19 @@ export const NAV_ITEMS: NavItem[] = [
   },
   { label: 'Help', path: '/help', icon: 'help' },
 ]
+
+/** Everything talent logins see. */
+const TALENT_NAV_ITEMS: NavItem[] = [
+  { label: 'Home', path: '/talent', icon: 'star' },
+  { label: 'Calendar', path: '/talent/calendar', icon: 'calendar' },
+  { label: 'Menu', path: '/talent/menu', icon: 'utensils' },
+  { label: 'Tasks', path: '/talent/tasks', icon: 'tasks' },
+  { label: 'Messages', path: '/talent/messages', icon: 'mail' },
+  { label: 'Media', path: '/talent/media', icon: 'video' },
+  { label: 'Profile', path: '/talent/profile', icon: 'user' },
+]
+
+export const navItemsFor = (user: User | null) => (isTalent(user) ? TALENT_NAV_ITEMS : NAV_ITEMS)
 
 export const canSee = (item: NavItem, user: User | null): boolean =>
   canAccess(user, item) && (!item.ifAnyChild || !!item.children?.some((child) => canSee(child, user)))

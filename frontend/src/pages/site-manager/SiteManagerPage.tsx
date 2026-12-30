@@ -11,6 +11,10 @@ import type { CredentialRequest, Department, RemovalRequest } from '../../types'
 import { StaffFormDialog } from '../directory/StaffFormDialog'
 import { Stat } from '../finance/shared'
 import { NavIcon } from '../../components/NavIcon'
+import type { TalentRosterRow } from '../talent/types'
+import { ShowDialog } from '../influencers/ShowDialog'
+import { TalentRow } from './TalentRow'
+import { TalentUserDialog, type TalentDraft } from './TalentUserDialog'
 import '../finance/finance.css'
 import '../staff-manager/staff-manager.css'
 import './site-manager.css'
@@ -19,6 +23,9 @@ type SortKey = 'name' | 'role' | 'department' | 'status' | 'slack' | 'joined' | 
 
 // Highest first, for sorting and the role filter.
 const ROLES: Role[] = ['site_manager', 'director', 'assistant', 'staff']
+
+/** The table lists accounts, and everyone on the talent roster (who may not have one). */
+type Row = { person: User; talent?: undefined } | { talent: TalentRosterRow; person?: undefined }
 
 // Can task messages reach this person on Slack? Worst first, for sorting.
 const SLACK_STATUSES: Record<SlackStatus, { label: string; hint: string }> = {
@@ -41,6 +48,7 @@ const errorText = (err: unknown, fallback: string) => {
 export function SiteManagerPage() {
   const { user } = useAuth()
   const people = useFetch<User[]>('/users/')
+  const talent = useFetch<TalentRosterRow[]>('/talent/roster/?all=1')
   const departments = useFetch<Department[]>('/departments/')
   const removals = useFetch<RemovalRequest[]>('/removal-requests/')
   const loginRequests = useFetch<CredentialRequest[]>('/credential-requests/?status=pending')
@@ -49,6 +57,9 @@ export function SiteManagerPage() {
   const [departmentFilter, setDepartmentFilter] = useState('')
   const [editing, setEditing] = useState<User | null | undefined>(undefined)
   const [created, setCreated] = useState<User | null>(null)
+  const [talentDraft, setTalentDraft] = useState<TalentDraft | null>(null)
+  const [showFor, setShowFor] = useState<TalentRosterRow | null>(null)
+  const [talentLogin, setTalentLogin] = useState<TalentRosterRow | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [message, setMessage] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [newDepartment, setNewDepartment] = useState('')
@@ -59,16 +70,40 @@ export function SiteManagerPage() {
   const all = useMemo(() => people.data ?? [], [people.data])
   const pending = all.filter((p) => p.email_verified === false)
   const query = search.trim().toLowerCase()
-  const visible = sort.apply(
-    all.filter(
-      (p) =>
-        (!query || `${p.first_name} ${p.last_name} ${p.email} ${p.phone}`.toLowerCase().includes(query)) &&
-        (!roleFilter || p.role === roleFilter) &&
-        (!departmentFilter ||
-          (departmentFilter === 'none' ? !p.department : String(p.department) === departmentFilter)),
-    ),
-    (p, key) =>
-      ({
+  const allTalent = talent.data ?? []
+  const rows: Row[] = [
+    ...all
+      .filter(
+        (p) =>
+          (!query || `${p.first_name} ${p.last_name} ${p.email} ${p.phone}`.toLowerCase().includes(query)) &&
+          (!roleFilter || p.role === roleFilter) &&
+          (!departmentFilter ||
+            (departmentFilter === 'none' ? !p.department : String(p.department) === departmentFilter)),
+      )
+      .map((person) => ({ person })),
+    // Talent aren't in departments, so choosing one leaves them out.
+    ...allTalent
+      .filter(
+        (t) =>
+          (!query || `${t.name} ${t.login_email ?? ''} ${t.email} ${t.phone}`.toLowerCase().includes(query)) &&
+          (!roleFilter || roleFilter === 'talent') &&
+          !departmentFilter,
+      )
+      .map((t) => ({ talent: t })),
+  ]
+  const visible = sort.apply(rows, ({ person: p, talent: t }, key) => {
+    if (t) {
+      return {
+        name: t.name.toLowerCase(),
+        role: ROLES.length,
+        department: null,
+        status: t.has_login ? 1 : 2,
+        slack: null,
+        joined: null,
+        login: t.last_login,
+      }[key]
+    }
+    return {
         name: `${p.last_name} ${p.first_name}`.toLowerCase(),
         role: ROLES.indexOf(p.role),
         department: p.department_name,
@@ -76,14 +111,15 @@ export function SiteManagerPage() {
         slack: p.slack_status ? SLACK_ORDER.indexOf(p.slack_status) : -1,
         joined: p.date_joined,
         login: p.last_login,
-      })[key],
-  )
+      }[key]
+  })
   const countOf = (role: Role) => all.filter((p) => p.role === role).length
   const slackOn = !!user?.slack_available
   const slackConnected = all.filter((p) => p.slack_status === 'connected').length
 
   const reload = () => {
     people.reload()
+    talent.reload()
     departments.reload()
     removals.reload()
   }
@@ -273,6 +309,9 @@ export function SiteManagerPage() {
           <button type="button" className="button" onClick={() => setEditing(null)}>
             + Add user
           </button>
+          <button type="button" className="button" onClick={() => setTalentDraft({})}>
+            + Add talent
+          </button>
           <Link to="/schedule/crew/invite" className="button button--secondary">
             Invite crew
           </Link>
@@ -280,6 +319,20 @@ export function SiteManagerPage() {
       </div>
 
       {created && <NewAccountNotice person={created} onDismiss={() => setCreated(null)} />}
+      {talentLogin && (
+        <p className="notice notice--success" role="status">
+          {talentLogin.name} can log into the Talent Portal with <strong>{talentLogin.login_email}</strong>
+          {talentLogin.temporary_password ? (
+            <>
+              {' '}
+              and the password <code className="temp-password">{talentLogin.temporary_password}</code>. Send it to them
+              now; it won’t be shown again.
+            </>
+          ) : (
+            ' and the password you chose.'
+          )}
+        </p>
+      )}
       {message && (
         <p
           className={message.kind === 'error' ? 'form__error' : 'notice notice--success'}
@@ -292,8 +345,8 @@ export function SiteManagerPage() {
       <dl className="fin-stats">
         <Stat
           label="People"
-          value={all.length}
-          note={`${countOf('site_manager')} Site Manager · ${countOf('director')} Director · ${countOf('assistant')} Assistant · ${countOf('staff')} Staff`}
+          value={all.length + allTalent.length}
+          note={`${countOf('site_manager')} Site Manager · ${countOf('director')} Director · ${countOf('assistant')} Assistant · ${countOf('staff')} Staff · ${allTalent.length} Talent`}
         />
         <Stat
           label="Waiting to verify"
@@ -463,7 +516,7 @@ export function SiteManagerPage() {
             <span>Role</span>
             <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
               <option value="">All</option>
-              {ROLES.map((role) => (
+              {[...ROLES, 'talent' as const].map((role) => (
                 <option key={role} value={role}>
                   {ROLE_LABELS[role]}
                 </option>
@@ -483,6 +536,8 @@ export function SiteManagerPage() {
             </select>
           </label>
         </div>
+
+        {talent.error && <p className="form__error">Couldn’t load the talent list.</p>}
 
         <div className="tile">
           {visible.length === 0 ? (
@@ -521,7 +576,29 @@ export function SiteManagerPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visible.map((person) => {
+                  {visible.map(({ person, talent: t }) => {
+                    if (t) {
+                      return (
+                        <TalentRow
+                          key={`talent-${t.id}`}
+                          person={t}
+                          slackOn={slackOn}
+                          onAddLogin={() => setTalentDraft({ influencer: t.id })}
+                          onChooseShow={() => setShowFor(t)}
+                          onIssued={(issued) => {
+                            setMessage(null)
+                            setTalentLogin(issued)
+                            reload()
+                            window.scrollTo({ top: 0, behavior: 'smooth' })
+                          }}
+                          onTurnedOff={() => {
+                            setTalentLogin(null)
+                            setMessage({ kind: 'success', text: `${t.name}’s login is off.` })
+                            reload()
+                          }}
+                        />
+                      )
+                    }
                     const self = person.id === user?.id
                     const busy = busyId === person.id
                     const name = `${person.first_name} ${person.last_name}`
@@ -696,9 +773,43 @@ export function SiteManagerPage() {
           departments={departments.data ?? []}
           assignableRoles={user?.assignable_roles ?? []}
           onClose={() => setEditing(undefined)}
+          onChooseTalent={(typed) => {
+            setEditing(undefined)
+            setTalentDraft(typed)
+          }}
           onSaved={(saved) => {
             setEditing(undefined)
             if (saved.temporary_password) setCreated(saved)
+            reload()
+          }}
+        />
+      )}
+      {showFor && (
+        <ShowDialog
+          person={showFor}
+          onClose={() => setShowFor(null)}
+          onSaved={() => {
+            setTalentLogin(null)
+            setMessage({ kind: 'success', text: `${showFor.name}’s show is updated.` })
+            setShowFor(null)
+            reload()
+          }}
+        />
+      )}
+      {talentDraft && (
+        <TalentUserDialog
+          draft={talentDraft}
+          roster={allTalent}
+          otherRoles={user?.assignable_roles ?? []}
+          onChooseOther={() => {
+            setTalentDraft(null)
+            setEditing(null)
+          }}
+          onClose={() => setTalentDraft(null)}
+          onSaved={(saved) => {
+            setTalentDraft(null)
+            setMessage(null)
+            setTalentLogin(saved)
             reload()
           }}
         />

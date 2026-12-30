@@ -123,7 +123,7 @@ class DashboardView(APIView):
                 },
                 "alerts": AlertSerializer(Alert.objects.active(), many=True).data,
                 "announcements": AnnouncementSerializer(
-                    Announcement.objects.select_related("created_by")[:ANNOUNCEMENT_LIMIT], many=True
+                    Announcement.objects.for_user(user).select_related("created_by")[:ANNOUNCEMENT_LIMIT], many=True
                 ).data,
                 # The newest published call sheet, linked under Announcements.
                 "latest_call_sheet": _latest_call_sheet(),
@@ -177,7 +177,7 @@ class StaffOverviewView(APIView):
         now = timezone.now()
         week_start = _start_of(today - timedelta(days=today.weekday()))
         week_end = week_start + timedelta(days=7)
-        people = User.objects.filter(is_active=True).select_related("department").order_by("first_name", "last_name")
+        people = User.objects.crew().filter(is_active=True).select_related("department").order_by("first_name", "last_name")
         tasks = list(Task.objects.filter(assigned_to__in=people).values("assigned_to", "status", "due_date"))
 
         rows = []

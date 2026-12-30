@@ -24,6 +24,7 @@ In development, Vite (port 5173) proxies `/api`, `/admin` and `/media` to Django
 | Director | Manages staff, schedule, resources, documents, finance; creates Assistants and Staff |
 | Assistant | Same permissions as Director |
 | Staff | Views shared info; own schedule, tasks and receipts |
+| Talent | Cast/talent: the Talent Portal only |
 
 Permissions are enforced in the API (`backend/accounts/permissions.py`, serializers).
 The frontend hides pages to match, but the server is the source of truth.
@@ -115,6 +116,49 @@ page for the address K-Net is running at, with download, share and print options
   (`POST /api/events/block/`). Each day is its own event sharing a `block` ID, so one day can be
   edited on its own or the whole block deleted (`DELETE /api/events/block/<id>/`).
 - The footer's **Dev Login** link is the Django admin (Site Managers only).
+
+## Talent Portal
+
+Cast and talent get their own logins, which open only the Talent Portal (`/talent`): their calendar, the
+menu, their tasks, announcements and messages. Nobody else can open the portal, and talent logins are
+refused by every other part of the API (`backend/talent/access.py`; new endpoints are closed to them unless
+added to its list).
+
+Directors, Assistants and Site Managers run it from **Director Dashboard > Talent Portal**:
+
+- **Talent Calendar:** items for all talent or for people you pick. They never show on the crew's schedule.
+  Crew schedule items that name someone from the roster also show on that person's calendar, without the notes.
+- **Text Talent:** sends each person a Slack direct message and keeps a copy in their portal, with who got it.
+  People are matched to Slack by their login email (or roster email if they have no login).
+- **Rankings & Stats:** each person's ranking, votes and challenges won for their show and season. Each sees only
+  their own, on their home page. Challenges played counts the Challenge Planner's Complete challenges they were in.
+- **Talent Media:** see below.
+- **Talent Logins:** create a login, give a new password, or turn a login off. Passwords are shown once.
+
+Everyone on the Cast/Talent roster is a Talent user, with or without a login. The Site Manager Dashboard lists
+them with everyone else, and **Add user > Role: Talent** gives someone on the roster a login or adds a new person.
+
+**Profile:** talent edit their own bio, links, contact details, emergency contacts, allergies, diet, needs, agents and
+travel, and add up to three pictures and any documents. It's the same record the crew sees and edits under Cast/Talent.
+Emergency contacts, disabilities and documents marked for directors and assistants are hidden from other staff. Talent
+see their lodging but only the crew changes it, along with their name and show. Everyone new is put on a show (season
+optional).
+
+**Media:** talent send photos, videos and audio (up to 500 MB each) from their Media page. The **media team** gets them
+on the Staff Hub and at `/talent-media`, as do Directors, Assistants and Site Managers. Put someone on the media team
+with the checkbox when you edit them. Files are private, stored in `DATA_DIR/private/talent-media`, and travel in 4 MB
+pieces, because the live server ends any request after a minute. Uploads stop when the disk is nearly full.
+
+**Instagram:** the portal's home page shows the three latest posts once `INSTAGRAM_ACCESS_TOKEN` is set, and a link to
+the account until then. The account must be a professional (Business or Creator) one. At developers.facebook.com, make
+an app with "Instagram API with Instagram Login", add the account, and generate its access token there (permission
+`instagram_business_basic`). K-Net checks for posts every 30 minutes and renews the 60-day token itself, as long as
+someone opens the portal now and then.
+
+**The black bar at the top** (trial and investor links): Site Managers can hide it with its arrow, e.g. to record a
+video. Only their own browser is affected.
+
+Tasks are assigned in Task Management. Each announcement goes to crew and talent, crew only, or talent only.
 
 ## Slack notifications
 

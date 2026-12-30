@@ -47,6 +47,7 @@ urlpatterns = [
     path("api/", include("documents.urls")),
     path("api/", include("locations.urls")),
     path("api/", include("support.urls")),
+    path("api/", include("talent.urls")),
     path("api/finance/", include("finance.urls")),
     # Profile pictures and influencer photos. (Documents are private and only
     # ever go out through the API.) Django serves these itself; fine at this scale.

@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useAuth } from '../auth/useAuth'
-import type { User } from '../auth/roles'
+import { isTalent, type User } from '../auth/roles'
 import { initials } from '../format'
 import { EmailChange } from './EmailChange'
 import { NavIcon } from '../components/NavIcon'
@@ -35,13 +36,16 @@ export function AccountPage() {
   const [saving, setSaving] = useState(false)
 
   if (!user) return null
+  // Production keeps talent's contact details and allergies on the roster, so
+  // these fields would go nowhere for them.
+  const talent = isTalent(user)
 
   const handleSave = async (event: FormEvent) => {
     event.preventDefault()
     setSaving(true)
     setStatus(null)
     try {
-      setUser(await api<User>('/auth/me/', { method: 'PATCH', body: JSON.stringify({ ...form, slack_notifications: slackNotifications }) }))
+      setUser(await api<User>('/auth/me/', { method: 'PATCH', body: JSON.stringify({ ...(talent ? {} : form), slack_notifications: slackNotifications }) }))
       setStatus({ kind: 'success', message: 'Your account has been updated.' })
     } catch (err) {
       setStatus({ kind: 'error', message: err instanceof ApiError ? err.message : 'Could not save changes.' })
@@ -101,7 +105,12 @@ export function AccountPage() {
         <div className="account__main">
           <EmailChange user={user} />
           <form className="tile form account__details" onSubmit={handleSave}>
-            {EDITABLE_FIELDS.map((field) => (
+            {talent && (
+              <p className="form__hint">
+                Your contact details, allergies and travel are on your <Link to="/talent/profile">profile</Link>.
+              </p>
+            )}
+            {!talent && EDITABLE_FIELDS.map((field) => (
               <label key={field.name} className="form__field">
                 <span>{field.label}</span>
                 <input
@@ -112,7 +121,7 @@ export function AccountPage() {
                 />
               </label>
             ))}
-            {ALLERGY_FIELDS.map((field) => (
+            {!talent && ALLERGY_FIELDS.map((field) => (
               <label key={field.name} className="form__field">
                 <span>{field.label}</span>
                 <textarea
@@ -123,7 +132,9 @@ export function AccountPage() {
                 />
               </label>
             ))}
-            <p className="form__hint">Allergies are only shown to Directors, Assistants and the Culinary team.</p>
+            {!talent && (
+              <p className="form__hint">Allergies are only shown to Directors, Assistants and the Culinary team.</p>
+            )}
             {user.slack_available && (
               <label className="form__check">
                 <input
@@ -131,12 +142,14 @@ export function AccountPage() {
                   checked={slackNotifications}
                   onChange={(event) => setSlackNotifications(event.target.checked)}
                 />
-                Message me on Slack when I'm assigned a task
+                {talent ? 'Send me texts and new tasks on Slack' : "Message me on Slack when I'm assigned a task"}
               </label>
             )}
-            <button type="submit" className="button" disabled={saving}>
-              {saving ? 'Saving…' : 'Save changes'}
-            </button>
+            {(!talent || user.slack_available) && (
+              <button type="submit" className="button" disabled={saving}>
+                {saving ? 'Saving…' : 'Save changes'}
+              </button>
+            )}
           </form>
         </div>
       </div>

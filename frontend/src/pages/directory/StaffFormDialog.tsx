@@ -12,6 +12,9 @@ interface StaffFormDialogProps {
   assignableRoles: Role[]
   onSaved: (saved: User) => void
   onClose: () => void
+  /** Offers Talent as a role for someone new. Talent have their own form, so this
+   *  hands over what's been typed so far. */
+  onChooseTalent?: (typed: { name: string; email: string; phone: string }) => void
 }
 
 type FormState = {
@@ -31,6 +34,7 @@ type FormState = {
   allergies: string
   food_allergies: string
   is_active_crew: boolean
+  is_media_team: boolean
   password: string
 }
 
@@ -52,11 +56,19 @@ function initialState(person: User | null, assignableRoles: Role[]): FormState {
     allergies: person?.allergies ?? '',
     food_allergies: person?.food_allergies ?? '',
     is_active_crew: person?.is_active_crew ?? true,
+    is_media_team: person?.is_media_team ?? false,
     password: '',
   }
 }
 
-export function StaffFormDialog({ person, departments, assignableRoles, onSaved, onClose }: StaffFormDialogProps) {
+export function StaffFormDialog({
+  person,
+  departments,
+  assignableRoles,
+  onSaved,
+  onClose,
+  onChooseTalent,
+}: StaffFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [form, setForm] = useState(() => initialState(person, assignableRoles))
   const [newDepartment, setNewDepartment] = useState('')
@@ -177,12 +189,25 @@ export function StaffFormDialog({ person, departments, assignableRoles, onSaved,
 
           <label className="form__field">
             <span>Role</span>
-            <select value={form.role} onChange={(event) => set('role', event.target.value as Role)}>
+            <select
+              value={form.role}
+              onChange={(event) => {
+                const role = event.target.value as Role
+                if (role === 'talent') {
+                  onChooseTalent?.({
+                    name: `${form.first_name} ${form.last_name}`.trim(),
+                    email: form.email,
+                    phone: form.phone,
+                  })
+                } else set('role', role)
+              }}
+            >
               {roleOptions.map((role) => (
                 <option key={role} value={role} disabled={!assignableRoles.includes(role)}>
                   {ROLE_LABELS[role]}
                 </option>
               ))}
+              {!person && onChooseTalent && <option value="talent">{ROLE_LABELS.talent}</option>}
             </select>
             {errors.role && <small className="form__field-error">{errors.role}</small>}
           </label>
@@ -253,6 +278,16 @@ export function StaffFormDialog({ person, departments, assignableRoles, onSaved,
                 onChange={(event) => set('is_active_crew', event.target.checked)}
               />
               On the active crew
+            </label>
+          </div>
+          <div className="form__field form__field--checkbox">
+            <label className="form__check">
+              <input
+                type="checkbox"
+                checked={form.is_media_team}
+                onChange={(event) => set('is_media_team', event.target.checked)}
+              />
+              Media team (gets files from talent)
             </label>
           </div>
 

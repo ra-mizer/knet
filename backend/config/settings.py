@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "finance",
     "notifications",
     "support",
+    "talent",
 ]
 
 MIDDLEWARE = [
@@ -82,6 +83,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Talent logins only reach the Talent Portal.
+    "talent.access.TalentGateMiddleware",
     "core.middleware.ProductionTimeZoneMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -246,3 +249,10 @@ SLACK_BOT_TOKEN = os.environ.get("SLACK_BOT_TOKEN", "")
 SLACK_ANNOUNCEMENTS_CHANNEL = os.environ.get("SLACK_ANNOUNCEMENTS_CHANNEL", "")
 SLACK_ALERTS_CHANNEL = os.environ.get("SLACK_ALERTS_CHANNEL", "") or SLACK_ANNOUNCEMENTS_CHANNEL
 SLACK_INVITE_URL = os.environ.get("SLACK_INVITE_URL", "")
+
+
+# Instagram
+# The Talent Portal shows the production's latest posts when this is set: a
+# long-lived access token for the account, from a Meta app. See the README.
+
+INSTAGRAM_ACCESS_TOKEN = os.environ.get("INSTAGRAM_ACCESS_TOKEN", "")

@@ -171,8 +171,9 @@ class FoodAllergiesView(APIView):
                 "is_active_crew": person.is_active_crew,
                 "show_name": None,
                 "food_allergies": person.food_allergies.strip(),
+                "dietary_preferences": "",
             }
-            for person in User.objects.filter(is_active=True).exclude(food_allergies="").select_related("department")
+            for person in User.objects.crew().filter(is_active=True).exclude(food_allergies="").select_related("department")
             if person.food_allergies.strip()
         ] + [
             {
@@ -185,15 +186,17 @@ class FoodAllergiesView(APIView):
                 "is_active_crew": False,
                 "show_name": influencer.show.name if influencer.show else None,
                 "food_allergies": influencer.food_allergies.strip(),
+                "dietary_preferences": influencer.dietary_preferences.strip(),
             }
-            for influencer in Influencer.objects.filter(is_active=True).exclude(food_allergies="").select_related("show")
-            if influencer.food_allergies.strip()
+            for influencer in Influencer.objects.filter(is_active=True).select_related("show")
+            if influencer.food_allergies.strip() or influencer.dietary_preferences.strip()
         ]
         people.sort(key=lambda row: row["name"].lower())
         return Response(
             {
                 "people": people,
                 # How many people are on the project, so the page can say how many listed none.
-                "total": User.objects.filter(is_active=True).count() + Influencer.objects.filter(is_active=True).count(),
+                "total": User.objects.crew().filter(is_active=True).count()
+                + Influencer.objects.filter(is_active=True).count(),
             }
         )

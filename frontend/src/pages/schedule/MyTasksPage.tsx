@@ -47,10 +47,13 @@ function dueGroups(tasks: Task[], today: string) {
   return groups.filter((group) => group.tasks.length > 0)
 }
 
-export function MyTasksPage() {
+/** Someone's own tasks. `portal` is the Talent Portal's version, with its own API. */
+export function MyTasksPage({ portal = false }: { portal?: boolean }) {
   const { user } = useAuth()
-  const production = useFetch<ProductionSettings>('/production/')
-  const tasks = useFetch<Task[]>('/tasks/?mine=1')
+  const production = useFetch<Pick<ProductionSettings, 'today' | 'time_zone'>>(
+    portal ? '/talent-portal/overview/' : '/production/',
+  )
+  const tasks = useFetch<Task[]>(portal ? '/talent-portal/tasks/' : '/tasks/?mine=1')
   const [show, setShow] = useState<Show>('open')
   const [sort, setSort] = useState<Sort>('due')
   const [saving, setSaving] = useState<number | null>(null)
@@ -73,7 +76,10 @@ export function MyTasksPage() {
     const completedAt = status === 'done' ? new Date().toISOString() : null
     setLocal((prev) => ({ ...prev, [task.id]: { ...task, status, completed_at: completedAt } }))
     try {
-      const saved = await api<Task>(`/tasks/${task.id}/`, { method: 'PATCH', body: JSON.stringify({ status }) })
+      const saved = await api<Task>(`${portal ? '/talent-portal' : ''}/tasks/${task.id}/`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      })
       setLocal((prev) => ({ ...prev, [task.id]: saved }))
     } catch (err) {
       setLocal(({ [task.id]: _undone, ...rest }) => rest)

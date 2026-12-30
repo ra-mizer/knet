@@ -41,6 +41,49 @@
   outline-offset: 2px;
 }
 
+/* The Site Manager's arrow. With the bar hidden, a faint one stays in the corner. */
+.trial-banner:has(.trial-toggle) {
+  position: relative;
+  padding-inline: 3rem;
+}
+
+.trial-toggle {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--knet-white);
+  cursor: pointer;
+}
+
+.trial-toggle--show {
+  z-index: 5;
+  color: var(--knet-gray-600);
+  opacity: 0.35;
+}
+
+.trial-toggle:hover,
+.trial-toggle:focus-visible {
+  opacity: 1;
+}
+
+.trial-toggle:focus-visible {
+  outline: 2px solid var(--knet-red);
+  outline-offset: -2px;
+}
+
+@media print {
+  .trial-toggle {
+    display: none;
+  }
+}
+
 /* About the trial page */
 
 .trial-page__header {

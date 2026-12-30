@@ -296,7 +296,8 @@ class UserViewSet(viewsets.ModelViewSet):
     Assistants and Site Managers can add and edit accounts within the roles
     they're allowed to assign."""
 
-    queryset = User.objects.select_related("department").filter(is_active=True)
+    # Talent logins are managed on the Talent Portal page instead.
+    queryset = User.objects.crew().select_related("department").filter(is_active=True)
     serializer_class = UserSerializer
     permission_classes = [ReadOnlyOrManagerLevel]
 

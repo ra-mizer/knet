@@ -1,4 +1,4 @@
-export type Role = 'site_manager' | 'director' | 'assistant' | 'staff'
+export type Role = 'site_manager' | 'director' | 'assistant' | 'staff' | 'talent'
 
 export type SlackStatus = 'connected' | 'off' | 'joined' | 'missing'
 
@@ -31,6 +31,8 @@ export interface User {
   allergies?: string
   food_allergies?: string
   is_active_crew: boolean
+  /** Social media and media managers: they get the files talent send in. */
+  is_media_team: boolean
   /** When they were moved off the Directory roster into the staff archive; null if on the roster. */
   archived_at: string | null
   /** Account status: only sent to Site Managers (and the person themselves). */
@@ -62,6 +64,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   director: 'Director',
   assistant: 'Assistant',
   staff: 'Staff',
+  talent: 'Talent',
 }
 
 /** Directors, Assistants, and Site Managers (who hold all permissions). */
@@ -69,6 +72,13 @@ export const MANAGER_ROLES: Role[] = ['site_manager', 'director', 'assistant']
 
 /** Directors and Site Managers (not Assistants): they create and edit shows. */
 export const DIRECTOR_ROLES: Role[] = ['site_manager', 'director']
+
+/** Who gets the files talent send in: the media team and managers. */
+export const canSeeTalentMedia = (user: User | null) =>
+  !!user && user.role !== 'talent' && (user.is_media_team || MANAGER_ROLES.includes(user.role))
+
+/** Cast/talent, whose login only opens the Talent Portal. */
+export const isTalent = (user: User | null) => user?.role === 'talent'
 
 export const isDirectorLevel = (user: User | null) => !!user && DIRECTOR_ROLES.includes(user.role)
 

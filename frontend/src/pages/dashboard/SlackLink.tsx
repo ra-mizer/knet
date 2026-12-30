@@ -5,8 +5,17 @@ import type { User } from '../../auth/roles'
 import { CalloutBand } from '../../components/CalloutBand'
 
 /** Invites everyone into the K-Net Slack workspace, at the top of the Staff Hub,
- *  until they say they've joined (which also finishes their "Join the K-Net Slack" task). */
-export function SlackLink({ url, onJoined }: { url: string; onJoined: (user: User) => void }) {
+ *  until they say they've joined (which also finishes their "Join the K-Net Slack" task).
+ *  Talent get their own wording, on their portal. */
+export function SlackLink({
+  url,
+  onJoined,
+  forTalent = false,
+}: {
+  url: string
+  onJoined: (user: User) => void
+  forTalent?: boolean
+}) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -43,11 +52,17 @@ export function SlackLink({ url, onJoined }: { url: string; onJoined: (user: Use
         </span>
       }
     >
-      Slack is where the crew talks day to day: quick questions, last-minute changes and updates. Join with the same
-      email you use for K-Net so your task messages reach you, then tap “I’ve joined” to check it off.{' '}
-      <Link to="/help/join-slack" className="callout__link">
-        Step-by-step help
-      </Link>
+      {forTalent ? (
+        'Production texts you through Slack. Join with the same email you use to log in here so their messages reach you, then tap “I’ve joined”.'
+      ) : (
+        <>
+          Slack is where the crew talks day to day: quick questions, last-minute changes and updates. Join with the same
+          email you use for K-Net so your task messages reach you, then tap “I’ve joined” to check it off.{' '}
+          <Link to="/help/join-slack" className="callout__link">
+            Step-by-step help
+          </Link>
+        </>
+      )}
       {error && (
         <span className="callout__error" role="alert">
           {' '}

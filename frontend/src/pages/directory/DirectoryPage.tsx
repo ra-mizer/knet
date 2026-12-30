@@ -164,7 +164,7 @@ export function DirectoryPage() {
           <span>Role</span>
           <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as Role | '')}>
             <option value="">All roles</option>
-            {(Object.keys(ROLE_LABELS) as Role[]).map((role) => (
+            {(Object.keys(ROLE_LABELS) as Role[]).filter((role) => role !== 'talent').map((role) => (
               <option key={role} value={role}>
                 {ROLE_LABELS[role]}
               </option>

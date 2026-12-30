@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { isTalent } from '../auth/roles'
 import { useAuth } from '../auth/useAuth'
 
 const YEAR = new Date().getFullYear()
@@ -23,12 +24,14 @@ export function Footer() {
               Legal
             </Link>
           </li>
-          <li>
-            {/* Django admin; only Site Manager accounts can sign in there. */}
-            <a href="/admin/" className="site-footer__admin">
-              Dev Login
-            </a>
-          </li>
+          {!isTalent(user) && (
+            <li>
+              {/* Django admin; only Site Manager accounts can sign in there. */}
+              <a href="/admin/" className="site-footer__admin">
+                Dev Login
+              </a>
+            </li>
+          )}
         </ul>
       </div>
     </footer>

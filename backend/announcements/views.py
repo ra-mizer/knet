@@ -16,8 +16,14 @@ class AnnouncementViewSet(viewsets.ModelViewSet):
     serializer_class = AnnouncementSerializer
     permission_classes = [ReadOnlyOrManagerLevel]
 
+    def get_queryset(self):
+        return super().get_queryset().for_user(self.request.user)
+
     def perform_create(self, serializer):
-        slack.notify_announcement(serializer.save(created_by=self.request.user))
+        announcement = serializer.save(created_by=self.request.user)
+        # The Slack channel is the crew's, so talent-only posts stay out of it.
+        if announcement.audience != Announcement.Audience.TALENT:
+            slack.notify_announcement(announcement)
 
 
 class AlertViewSet(viewsets.ModelViewSet):

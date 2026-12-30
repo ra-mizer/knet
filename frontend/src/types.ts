@@ -9,11 +9,15 @@ export interface Department {
   member_count?: number
 }
 
+export type AnnouncementAudience = 'everyone' | 'crew' | 'talent'
+
 export interface Announcement {
   id: number
   title: string
   body: string
   pinned: boolean
+  /** Shown on the Staff Hub (crew), in the Talent Portal (talent), or both. */
+  audience: AnnouncementAudience
   created_by_name: string | null
   created_at: string
   updated_at: string
@@ -642,6 +646,8 @@ export interface InfluencerSummary {
   talent_type_other: string
   /** Their type as shown: the type's name, or what was entered for Other. */
   talent_label: string
+  /** Their user type: "Talent", whether or not they have a login. */
+  role_display: string
   handle: string
   platform: InfluencerPlatform
   platform_display: string
@@ -700,6 +706,11 @@ export interface TravelArrangement {
   notes: string
 }
 
+// Types rather than interfaces, so the list editor can take them as plain rows.
+export type TalentLink = { label: string; url: string }
+export type EmergencyContact = { name: string; relationship: string; phone: string; email: string }
+export type Representative = { name: string; company: string; phone: string; email: string }
+
 /** Full profile. */
 export interface Influencer extends InfluencerSummary {
   phone: string
@@ -713,6 +724,13 @@ export interface Influencer extends InfluencerSummary {
   needs: string
   allergies: string
   food_allergies: string
+  dietary_preferences: string
+  bio: string
+  links: TalentLink[]
+  representation: Representative[]
+  /** These two are only sent to Directors, Assistants and Site Managers. */
+  emergency_contacts?: EmergencyContact[]
+  disabilities?: string
   notes: InfluencerNote[]
   travel: TravelArrangement[]
   upcoming_events: { id: number; title: string; start: string; end: string; all_day: boolean; location: string }[]
@@ -944,6 +962,8 @@ export interface FoodAllergyPerson {
   is_active_crew: boolean
   show_name: string | null
   food_allergies: string
+  /** Only cast/talent have these. */
+  dietary_preferences: string
 }
 
 /** GET /culinary/food-allergies/ */

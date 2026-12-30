@@ -1,8 +1,12 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
-import { canAccess, type Role } from '../auth/roles'
+import { canAccess, isTalent, type Role } from '../auth/roles'
+import { isInSection } from '../navigation'
 import { ForbiddenPage } from '../pages/ForbiddenPage'
+
+/** The only pages talent logins open; anything else sends them to their portal. */
+const TALENT_PAGES = ['/talent', '/account', '/contact']
 
 /** Sends signed-out visitors to the login page, remembering where they were headed. */
 export function RequireAuth() {
@@ -11,6 +15,9 @@ export function RequireAuth() {
 
   if (loading) return <p className="loading">Loading…</p>
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (isTalent(user) && !TALENT_PAGES.some((page) => isInSection(location.pathname, page))) {
+    return <Navigate to="/talent" replace />
+  }
   return <Outlet />
 }
 

@@ -4,14 +4,25 @@ import { fromLocalInput, toLocalInput } from '../../format'
 import { TRAVEL_KINDS, type TravelArrangement, type TravelKind } from '../../types'
 
 interface TravelFormDialogProps {
-  influencerId: number
+  /** Whose it is. Talent's own path already knows. */
+  influencerId?: number
+  path?: string
+  /** Talent add their own travel, but not lodging. */
+  forTalent?: boolean
   /** The arrangement being edited, or null to add one. */
   travel: TravelArrangement | null
   onSaved: () => void
   onClose: () => void
 }
 
-export function TravelFormDialog({ influencerId, travel, onSaved, onClose }: TravelFormDialogProps) {
+export function TravelFormDialog({
+  influencerId,
+  path = '/influencer-travel/',
+  forTalent = false,
+  travel,
+  onSaved,
+  onClose,
+}: TravelFormDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [form, setForm] = useState({
     kind: travel?.kind ?? ('flight' as TravelKind),
@@ -39,7 +50,7 @@ export function TravelFormDialog({ influencerId, travel, onSaved, onClose }: Tra
     setSaving(true)
     setErrors({})
     try {
-      await api(travel ? `/influencer-travel/${travel.id}/` : '/influencer-travel/', {
+      await api(travel ? `${path}${travel.id}/` : path, {
         method: travel ? 'PATCH' : 'POST',
         body: JSON.stringify({
           ...form,
@@ -78,7 +89,7 @@ export function TravelFormDialog({ influencerId, travel, onSaved, onClose }: Tra
           <label className="form__field">
             <span>Type</span>
             <select value={form.kind} onChange={(e) => set('kind', e.target.value)}>
-              {TRAVEL_KINDS.map((k) => (
+              {TRAVEL_KINDS.filter((k) => !forTalent || k.value !== 'hotel').map((k) => (
                 <option key={k.value} value={k.value}>
                   {k.label}
                 </option>
@@ -97,7 +108,7 @@ export function TravelFormDialog({ influencerId, travel, onSaved, onClose }: Tra
             <textarea rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} />
           </label>
         </div>
-        <p className="form__hint form__hint--below">Times are in your own time zone.</p>
+        <p className="form__hint form__hint--below">Times are in your own time zone.{!forTalent && ' They can see this in their Talent Portal, notes included.'}</p>
         <div className="inline-form__actions">
           <button type="submit" className="button" disabled={saving}>
             {saving ? 'Saving…' : travel ? 'Save changes' : 'Add travel'}

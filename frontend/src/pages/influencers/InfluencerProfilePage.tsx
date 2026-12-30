@@ -1,13 +1,17 @@
 import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError } from '../../api'
-import { isManagerLevel } from '../../auth/roles'
+import { canSeeTalentMedia, isManagerLevel } from '../../auth/roles'
 import { useAuth } from '../../auth/useAuth'
 import { formatDateTime, initials, profileUrl } from '../../format'
 import { useFetch } from '../../hooks/useFetch'
 import type { Influencer, InfluencerNote, TravelArrangement } from '../../types'
 import { InfluencerFormDialog } from './InfluencerFormDialog'
+import { ShowDialog } from './ShowDialog'
 import { TravelFormDialog } from './TravelFormDialog'
+import { TravelList } from './TravelList'
+import { TalentMediaFor } from '../talent/MediaPages'
+import { CrewFiles } from '../talent/ProfileFiles'
 import { NavIcon } from '../../components/NavIcon'
 import './influencers.css'
 
@@ -39,6 +43,7 @@ export function InfluencerProfilePage() {
   const navigate = useNavigate()
   const profile = useFetch<Influencer>(`/influencers/${id}/`)
   const [editing, setEditing] = useState(false)
+  const [choosingShow, setChoosingShow] = useState(false)
   const [travelDialog, setTravelDialog] = useState<TravelArrangement | null | undefined>(undefined)
   const [photoError, setPhotoError] = useState('')
   const photoInput = useRef<HTMLInputElement>(null)
@@ -125,12 +130,16 @@ export function InfluencerProfilePage() {
               {influencer.week != null && ` · Week ${influencer.week}`}
             </p>
           )}
+          {!influencer.show_name && <p className="muted">Not on a show yet</p>}
           {photoError && <p className="form__error">{photoError}</p>}
         </div>
         {manager && (
           <div className="profile-header__actions">
             <button type="button" className="button" onClick={() => setEditing(true)}>
               Edit profile
+            </button>
+            <button type="button" className="button button--secondary" onClick={() => setChoosingShow(true)}>
+              {influencer.show ? 'Change show' : 'Set show'}
             </button>
             <button type="button" className="button button--secondary" onClick={() => photoInput.current?.click()}>
               {influencer.photo ? 'Change photo' : 'Add photo'}
@@ -144,9 +153,17 @@ export function InfluencerProfilePage() {
       </header>
 
       <div className="profile-grid">
+        {influencer.bio && (
+          <section className="tile profile-section profile-section--wide" aria-labelledby="bio-heading">
+            <h2 id="bio-heading">Bio</h2>
+            <p className="profile-needs">{influencer.bio}</p>
+          </section>
+        )}
+
         <section className="tile profile-section" aria-labelledby="contact-heading">
           <h2 id="contact-heading">Contact</h2>
           <dl>
+            <Field label="User type">{influencer.role_display}</Field>
             <Field label="Phone">{tel(influencer.phone)}</Field>
             <Field label="Email">{mail(influencer.email)}</Field>
             <Field label="Address">{influencer.address}</Field>
@@ -160,7 +177,45 @@ export function InfluencerProfilePage() {
             <Field label="Phone">{tel(influencer.agent_phone)}</Field>
             <Field label="Email">{mail(influencer.agent_email)}</Field>
           </dl>
+          {influencer.representation.map((agent, index) => (
+            <dl key={index} className="profile-more">
+              <Field label="Name">{[agent.name, agent.company].filter(Boolean).join(', ')}</Field>
+              <Field label="Phone">{tel(agent.phone)}</Field>
+              <Field label="Email">{mail(agent.email)}</Field>
+            </dl>
+          ))}
         </section>
+
+        <section className="tile profile-section" aria-labelledby="links-heading">
+          <h2 id="links-heading">Links</h2>
+          {influencer.links.length === 0 && <p className="muted">None listed.</p>}
+          <ul className="profile-list">
+            {influencer.links.map((item, index) => (
+              <li key={index}>
+                <a href={item.url} target="_blank" rel="noopener noreferrer" className="contact-link">
+                  {item.label || item.url.replace(/^https?:\/\//, '')} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {influencer.emergency_contacts && (
+          <section className="tile profile-section" aria-labelledby="emergency-heading">
+            <h2 id="emergency-heading">Emergency contacts</h2>
+            {influencer.emergency_contacts.length === 0 && <p className="muted">None listed.</p>}
+            {influencer.emergency_contacts.map((contact, index) => (
+              <dl key={index} className={index ? 'profile-more' : undefined}>
+                <Field label="Name">
+                  {contact.name}
+                  {contact.relationship && ` (${contact.relationship})`}
+                </Field>
+                <Field label="Phone">{tel(contact.phone)}</Field>
+                {contact.email && <Field label="Email">{mail(contact.email)}</Field>}
+              </dl>
+            ))}
+          </section>
+        )}
 
         <NeedsSection id="travel-needs" title="Travel needs" text={influencer.travel_needs} />
         <NeedsSection id="lodging-needs" title="Lodging needs" text={influencer.lodging_needs} />
@@ -188,6 +243,10 @@ export function InfluencerProfilePage() {
         <NeedsSection id="other-needs" title="Other needs" text={influencer.needs} />
         <NeedsSection id="allergies" title="General allergies" text={influencer.allergies} />
         <NeedsSection id="food-allergies" title="Food allergies" text={influencer.food_allergies} />
+        <NeedsSection id="dietary" title="Dietary preferences" text={influencer.dietary_preferences} />
+        {influencer.disabilities !== undefined && (
+          <NeedsSection id="disabilities" title="Disabilities &amp; special needs" text={influencer.disabilities} />
+        )}
 
         <section className="tile profile-section profile-section--wide" aria-labelledby="travel-heading">
           <div className="profile-section__header">
@@ -198,48 +257,22 @@ export function InfluencerProfilePage() {
               </button>
             )}
           </div>
-          {influencer.travel.length === 0 ? (
-            <p className="muted">Nothing booked yet.</p>
-          ) : (
-            <ul className="travel-list">
-              {influencer.travel.map((travel) => (
-                <li key={travel.id} className="travel-item">
-                  <div className="travel-item__head">
-                    <span className="badge badge--muted">{travel.kind_display}</span>
-                    <strong>{[travel.provider, travel.reference].filter(Boolean).join(' ') || travel.kind_display}</strong>
-                    {manager && (
-                      <span className="row-actions">
-                        <button type="button" className="text-button" onClick={() => setTravelDialog(travel)}>
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="icon-button"
-                          onClick={() => removeTravel(travel)}
-                          aria-label="Remove travel arrangement"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                  {(travel.depart_location || travel.arrive_location) && (
-                    <p>
-                      {travel.depart_location || '?'} → {travel.arrive_location || '?'}
-                    </p>
-                  )}
-                  <p className="muted">
-                    {travel.starts_at && `${travel.kind === 'hotel' ? 'Check-in' : 'Departs'} ${formatDateTime(travel.starts_at)}`}
-                    {travel.starts_at && travel.ends_at && ' · '}
-                    {travel.ends_at && `${travel.kind === 'hotel' ? 'Check-out' : 'Arrives'} ${formatDateTime(travel.ends_at)}`}
-                  </p>
-                  {travel.confirmation && <p>Confirmation: {travel.confirmation}</p>}
-                  {travel.notes && <p className="muted">{travel.notes}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
+          <TravelList
+            travel={influencer.travel}
+            empty="Nothing booked yet."
+            canEdit={() => manager}
+            onEdit={setTravelDialog}
+            onRemove={removeTravel}
+          />
         </section>
+
+        <CrewFiles influencer={influencer.id} manager={manager} />
+        {canSeeTalentMedia(user) && (
+          <section className="profile-section profile-section--wide" aria-labelledby="media-heading">
+            <h2 id="media-heading">Media they’ve sent</h2>
+            <TalentMediaFor influencer={influencer.id} />
+          </section>
+        )}
 
         <NotesSection
           influencerId={influencer.id}
@@ -255,6 +288,16 @@ export function InfluencerProfilePage() {
           onClose={() => setEditing(false)}
           onSaved={() => {
             setEditing(false)
+            profile.reload()
+          }}
+        />
+      )}
+      {choosingShow && (
+        <ShowDialog
+          person={influencer}
+          onClose={() => setChoosingShow(false)}
+          onSaved={() => {
+            setChoosingShow(false)
             profile.reload()
           }}
         />

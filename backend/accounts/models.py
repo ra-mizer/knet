@@ -52,6 +52,10 @@ class UserManager(BaseUserManager):
 
     use_in_migrations = True
 
+    def crew(self):
+        """Everyone but talent logins, for the people lists the crew works from."""
+        return self.exclude(role=User.Role.TALENT)
+
     def _create_user(self, email, password, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
@@ -75,15 +79,19 @@ class User(AbstractUser):
         DIRECTOR = "director", "Director"
         ASSISTANT = "assistant", "Assistant"
         STAFF = "staff", "Staff"
+        # Cast/talent: their login only opens the Talent Portal (talent.access).
+        TALENT = "talent", "Talent"
 
     # Roles each role may assign when creating or editing another account.
     # Site Managers create Directors and Assistants; Directors and Assistants
     # share permissions and can create Assistants and Staff, but not Directors.
+    # Nobody assigns Talent here: those logins are made from the talent roster.
     ASSIGNABLE_ROLES = {
         Role.SITE_MANAGER: {Role.SITE_MANAGER, Role.DIRECTOR, Role.ASSISTANT, Role.STAFF},
         Role.DIRECTOR: {Role.ASSISTANT, Role.STAFF},
         Role.ASSISTANT: {Role.ASSISTANT, Role.STAFF},
         Role.STAFF: set(),
+        Role.TALENT: set(),
     }
 
     username = None
@@ -114,6 +122,8 @@ class User(AbstractUser):
     food_allergies = models.TextField(blank=True, help_text="Every food allergy or intolerance, for the Culinary team.")
     # Whether this person is on the active crew (shown on the Staff / Crew page).
     is_active_crew = models.BooleanField(default=False)
+    # Social media and media managers: they get the files talent send in.
+    is_media_team = models.BooleanField("media team", default=False)
     # Set when a manager moves someone off the Directory roster into the
     # archive (e.g. not on the current crew). They keep their account and
     # records, and can be restored to the roster at any time.
@@ -165,9 +175,17 @@ class User(AbstractUser):
         return self.role == self.Role.SITE_MANAGER
 
     @property
+    def is_talent(self):
+        return self.role == self.Role.TALENT
+
+    @property
     def is_manager_level(self):
         """Directors, Assistants and Site Managers (who hold all permissions)."""
         return self.role in (self.Role.SITE_MANAGER, self.Role.DIRECTOR, self.Role.ASSISTANT)
+
+    @property
+    def can_see_talent_media(self):
+        return self.is_manager_level or (self.is_media_team and not self.is_talent)
 
     @property
     def is_director_level(self):

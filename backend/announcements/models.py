@@ -4,15 +4,34 @@ from django.db.models import Q
 from django.utils import timezone
 
 
+class AnnouncementQuerySet(models.QuerySet):
+    def for_talent(self):
+        return self.exclude(audience=Announcement.Audience.CREW)
+
+    def for_user(self, user):
+        """What this person sees on the Staff Hub. Managers see every announcement,
+        since they post and remove them."""
+        return self if user.is_manager_level else self.exclude(audience=Announcement.Audience.TALENT)
+
+
 class Announcement(models.Model):
+    class Audience(models.TextChoices):
+        EVERYONE = "everyone", "Crew and talent"
+        CREW = "crew", "Crew only"
+        TALENT = "talent", "Talent only"
+
     title = models.CharField(max_length=200)
     body = models.TextField(blank=True)
     pinned = models.BooleanField(default=False, help_text="Pinned announcements stay at the top.")
+    # Whether it shows on the Staff Hub, in the Talent Portal, or both.
+    audience = models.CharField(max_length=10, choices=Audience.choices, default=Audience.EVERYONE)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = AnnouncementQuerySet.as_manager()
 
     class Meta:
         ordering = ["-pinned", "-created_at"]

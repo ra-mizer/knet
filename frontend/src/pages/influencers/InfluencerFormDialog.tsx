@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react'
 import { api, ApiError, fieldErrors } from '../../api'
+import { RowsEditor, type Row } from '../../components/RowsEditor'
 import { useFetch } from '../../hooks/useFetch'
 import { INFLUENCER_PLATFORMS, TALENT_TYPES, type Influencer, type InfluencerPlatform, type Show, type TalentType } from '../../types'
+
+import { EMERGENCY_FIELDS, filledRows, LINK_FIELDS, REPRESENTATION_FIELDS } from './profileLists'
 
 interface InfluencerFormDialogProps {
   /** The cast/talent member being edited, or null to add someone new. */
@@ -24,9 +27,20 @@ const TEXT_FIELDS = [
   'needs',
   'allergies',
   'food_allergies',
+  'dietary_preferences',
+  'disabilities',
+  'bio',
 ] as const
 type TextField = (typeof TEXT_FIELDS)[number]
-type NeedsField = 'travel_needs' | 'lodging_needs' | 'needs' | 'allergies' | 'food_allergies'
+type NeedsField =
+  | 'travel_needs'
+  | 'lodging_needs'
+  | 'needs'
+  | 'allergies'
+  | 'food_allergies'
+  | 'dietary_preferences'
+  | 'disabilities'
+  | 'bio'
 type FormState = Record<TextField, string> & {
   talent_type: TalentType
   talent_type_other: string
@@ -47,6 +61,11 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
     season: influencer?.season != null ? String(influencer.season) : '',
     week: influencer?.week != null ? String(influencer.week) : '',
   }))
+  const [lists, setLists] = useState<Record<'links' | 'emergency_contacts' | 'representation', Row[]>>(() => ({
+    links: influencer?.links ?? [],
+    emergency_contacts: influencer?.emergency_contacts ?? [],
+    representation: influencer?.representation ?? [],
+  }))
   const shows = useFetch<Show[]>('/shows/')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -61,6 +80,8 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
     for (const name of ['season', 'week'] as const) {
       if (form[name] && !/^\d+$/.test(form[name])) numberErrors[name] = 'Enter a whole number.'
     }
+    // Everyone added from here on goes on a show; the season can wait.
+    if (!influencer && !form.show) numberErrors.show = 'Pick their show.'
     if (Object.keys(numberErrors).length) {
       setErrors(numberErrors)
       return
@@ -70,6 +91,9 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
     try {
       const body = {
         ...form,
+        links: filledRows(lists.links),
+        emergency_contacts: filledRows(lists.emergency_contacts),
+        representation: filledRows(lists.representation),
         show: form.show ? Number(form.show) : null,
         season: form.season ? Number(form.season) : null,
         week: form.week ? Number(form.week) : null,
@@ -102,6 +126,12 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
       {errors[name] && <small className="form__field-error">{errors[name]}</small>}
     </label>
   )
+
+  const list = (name: keyof typeof lists) => ({
+    rows: lists[name],
+    error: errors[name],
+    onChange: (rows: Row[]) => setLists({ ...lists, [name]: rows }),
+  })
 
   const needsField = (name: NeedsField, label: string, placeholder: string) => (
     <label className="form__field">
@@ -179,15 +209,19 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
             </label>
             {field('handle', 'Handle', { placeholder: '@handle' })}
           </div>
+          {needsField('bio', 'Bio', 'A paragraph about them')}
         </fieldset>
+        <RowsEditor legend="Links" noun="link" fields={LINK_FIELDS} {...list('links')} />
 
         <fieldset className="form__fieldset">
           <legend>Show</legend>
           <div className="form__grid">
             <label className="form__field">
-              <span>Show</span>
+              <span>
+                Show{!influencer && <span aria-hidden="true"> *</span>}
+              </span>
               <select value={form.show} onChange={(event) => setForm({ ...form, show: event.target.value })}>
-                <option value="">No show</option>
+                <option value="">{influencer ? 'No show' : 'Pick a show'}</option>
                 {shows.data?.map((show) => (
                   <option key={show.id} value={show.id}>
                     {show.name}
@@ -199,7 +233,7 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
             <div className="influencer-form__numbers">
               {(['season', 'week'] as const).map((name) => (
                 <label key={name} className="form__field">
-                  <span>{name === 'season' ? 'Season' : 'Week'}</span>
+                  <span>{name === 'season' ? 'Season (optional)' : 'Week (optional)'}</span>
                   <input
                     className="influencer-form__number"
                     inputMode="numeric"
@@ -232,6 +266,18 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
             {field('agent_email', 'Email', { type: 'email' })}
           </div>
         </fieldset>
+        <RowsEditor
+          legend="More agents or agencies"
+          noun="agent or agency"
+          fields={REPRESENTATION_FIELDS}
+          {...list('representation')}
+        />
+        <RowsEditor
+          legend="Emergency contacts"
+          noun="emergency contact"
+          fields={EMERGENCY_FIELDS}
+          {...list('emergency_contacts')}
+        />
 
         <fieldset className="form__fieldset">
           <legend>Needs</legend>
@@ -240,6 +286,8 @@ export function InfluencerFormDialog({ influencer, onSaved, onClose }: Influence
           {needsField('needs', 'Other', 'Dietary, equipment, wardrobe…')}
           {needsField('allergies', 'General allergies', 'Medications, insects, latex, pollen…')}
           {needsField('food_allergies', 'Food allergies', 'Peanuts, shellfish, gluten… (shared with Culinary)')}
+          {needsField('dietary_preferences', 'Dietary preferences', 'Vegetarian, halal, no pork… (shared with Culinary)')}
+          {needsField('disabilities', 'Disabilities and special needs', 'Only managers and the person themselves see this')}
         </fieldset>
 
         <div className="inline-form__actions">

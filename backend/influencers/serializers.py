@@ -1,9 +1,77 @@
+from django.core.validators import URLValidator
 from django.utils import timezone
 from rest_framework import serializers
 
 from schedule.models import Event
 
 from .models import Influencer, InfluencerNote, TravelArrangement
+
+
+class RowsField(serializers.ListField):
+    """A short list kept on the profile, such as links. Problems come back as one
+    message that says which row it is."""
+
+    def __init__(self, **kwargs):
+        super().__init__(required=False, max_length=10, **kwargs)
+
+    def run_child_validation(self, data):
+        rows = []
+        for number, row in enumerate(data, 1):
+            try:
+                # On its own, so a partial save of the profile still needs whole rows.
+                serializer = type(self.child)(data=row)
+                serializer.is_valid(raise_exception=True)
+                rows.append(dict(serializer.validated_data))
+            except serializers.ValidationError as error:
+                message = error.detail
+                while isinstance(message, (dict, list)):
+                    message = next(iter(message.values() if isinstance(message, dict) else message))
+                raise serializers.ValidationError([f"Number {number}: {message}"])
+        return rows
+
+
+class LinkSerializer(serializers.Serializer):
+    label = serializers.CharField(max_length=60, allow_blank=True, default="")
+    url = serializers.CharField(
+        max_length=300,
+        error_messages={"blank": "Enter the link.", "required": "Enter the link."},
+    )
+
+    def validate_url(self, url):
+        if "://" not in url:
+            url = f"https://{url}"
+        # Web links only: these are shown to the crew to click.
+        URLValidator(schemes=["http", "https"], message="Enter a web address, like instagram.com/name.")(url)
+        return url
+
+
+class ContactRowSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=30, allow_blank=True, default="")
+    email = serializers.EmailField(allow_blank=True, default="")
+
+
+class EmergencyContactSerializer(ContactRowSerializer):
+    name = serializers.CharField(max_length=150, error_messages={"blank": "Enter their name."})
+    relationship = serializers.CharField(max_length=60, allow_blank=True, default="")
+    phone = serializers.CharField(
+        max_length=30, error_messages={"blank": "Enter their phone number.", "required": "Enter their phone number."}
+    )
+
+
+class RepresentativeSerializer(ContactRowSerializer):
+    name = serializers.CharField(max_length=150, allow_blank=True, default="")
+    company = serializers.CharField(max_length=150, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if not (attrs["name"] or attrs["company"]):
+            raise serializers.ValidationError("Enter a name or an agency.")
+        return attrs
+
+
+class ProfileListsMixin(serializers.Serializer):
+    links = RowsField(child=LinkSerializer())
+    emergency_contacts = RowsField(child=EmergencyContactSerializer())
+    representation = RowsField(child=RepresentativeSerializer())
 
 
 class InfluencerNoteSerializer(serializers.ModelSerializer):
@@ -55,6 +123,8 @@ class InfluencerEventSerializer(serializers.ModelSerializer):
 class InfluencerListSerializer(serializers.ModelSerializer):
     platform_display = serializers.CharField(source="get_platform_display", read_only=True)
     talent_label = serializers.CharField(read_only=True)
+    # Their user type, whether or not they have a login.
+    role_display = serializers.CharField(read_only=True)
     show_name = serializers.CharField(source="show.name", read_only=True, default=None)
 
     class Meta:
@@ -65,6 +135,7 @@ class InfluencerListSerializer(serializers.ModelSerializer):
             "talent_type",
             "talent_type_other",
             "talent_label",
+            "role_display",
             "handle",
             "platform",
             "platform_display",
@@ -108,7 +179,7 @@ class InfluencerRowSerializer(InfluencerListSerializer):
         ]
 
 
-class InfluencerSerializer(InfluencerListSerializer):
+class InfluencerSerializer(ProfileListsMixin, InfluencerListSerializer):
     """Full profile, with notes, travel and upcoming schedule."""
 
     notes = InfluencerNoteSerializer(many=True, read_only=True)
@@ -128,10 +199,27 @@ class InfluencerSerializer(InfluencerListSerializer):
             "needs",
             "allergies",
             "food_allergies",
+            "dietary_preferences",
+            "disabilities",
+            "bio",
+            "links",
+            "emergency_contacts",
+            "representation",
             "notes",
             "travel",
             "upcoming_events",
         ]
+
+    # As for the crew's own, only managers see these.
+    MANAGER_FIELDS = ("emergency_contacts", "disabilities")
+
+    def to_representation(self, influencer):
+        data = super().to_representation(influencer)
+        viewer = getattr(self.context.get("request"), "user", None)
+        if not (viewer and viewer.is_manager_level):
+            for field in self.MANAGER_FIELDS:
+                data.pop(field, None)
+        return data
 
     def get_upcoming_events(self, influencer):
         events = influencer.events.filter(end__gte=timezone.now()).order_by("start")[:20]

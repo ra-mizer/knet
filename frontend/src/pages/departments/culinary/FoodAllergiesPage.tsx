@@ -42,14 +42,14 @@ function AllergyList() {
   const query = search.trim().toLowerCase()
   const shown = query
     ? people.filter((person) =>
-        [person.name, describe(person), person.food_allergies].some((text) => text.toLowerCase().includes(query)),
+        [person.name, describe(person), person.food_allergies, person.dietary_preferences].some((text) => text.toLowerCase().includes(query)),
       )
     : people
 
   return (
     <section className="department__section">
       <p className="muted">
-        {people.length} of {total} {total === 1 ? 'person lists' : 'people list'} a food allergy.
+        {people.length} of {total} {total === 1 ? 'person lists' : 'people list'} a food allergy or diet.
       </p>
 
       {people.length > 0 && (
@@ -76,6 +76,7 @@ function AllergyList() {
                 <th scope="col">Name</th>
                 <th scope="col">Who</th>
                 <th scope="col">Food allergies</th>
+                <th scope="col">Diet</th>
               </tr>
             </thead>
             <tbody>
@@ -91,7 +92,8 @@ function AllergyList() {
                     )}
                   </td>
                   <td>{describe(person)}</td>
-                  <td className="food-allergies__list">{person.food_allergies}</td>
+                  <td className="food-allergies__list">{person.food_allergies || '—'}</td>
+                  <td>{person.dietary_preferences || '—'}</td>
                 </tr>
               ))}
             </tbody>

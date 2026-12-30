@@ -61,6 +61,12 @@ import { VehicleFormPage, VehiclesPage } from './pages/vehicles/VehiclePages'
 import { DeletedInventoryPage, InventoryItemFormPage, InventoryPage } from './pages/staff-manager/inventory/InventoryPages'
 import { ChallengePlannerPage } from './pages/staff-manager/ChallengePlannerPage'
 import { TaskManagementPage } from './pages/staff-manager/TaskManagementPage'
+import { TalentCalendarPage, TalentLoginsPage, TalentTextsPage } from './pages/talent/ManagerPages'
+import {
+  PortalCalendarPage,
+  PortalMenuPage,
+  PortalMessagesPage,
+} from './pages/talent/PortalPages'
 import { TimelinePage } from './pages/schedule/TimelinePage'
 import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -68,6 +74,10 @@ import { CheckEmailPage } from './pages/signup/CheckEmailPage'
 import { ConfirmEmailPage } from './pages/signup/ConfirmEmailPage'
 import { SignupPage } from './pages/signup/SignupPage'
 import { VerifyEmailPage } from './pages/signup/VerifyEmailPage'
+import { PortalMediaPage, TalentMediaPage } from './pages/talent/MediaPages'
+import { PortalHomePage } from './pages/talent/PortalHome'
+import { PortalProfilePage } from './pages/talent/PortalProfile'
+import { TalentStatsPage } from './pages/talent/StatsPage'
 import { TrialBanner } from './trial/TrialBanner'
 import { TrialPage } from './trial/TrialPage'
 
@@ -97,6 +107,18 @@ export default function App() {
             <Route path="/legal" element={<LegalPage />} />
             <Route element={<RequireAuth />}>
               <Route path="/" element={<DashboardPage />} />
+              {/* The Talent Portal: talent logins only, and all they can open. */}
+              <Route element={<RequireRole roles={['talent']} />}>
+                <Route path="/talent" element={<PortalHomePage />} />
+                <Route path="/talent/calendar" element={<PortalCalendarPage />} />
+                <Route path="/talent/menu" element={<PortalMenuPage />} />
+                <Route path="/talent/tasks" element={<MyTasksPage portal />} />
+                <Route path="/talent/messages" element={<PortalMessagesPage />} />
+                <Route path="/talent/profile" element={<PortalProfilePage />} />
+                <Route path="/talent/media" element={<PortalMediaPage />} />
+              </Route>
+              {/* The media team and managers (it checks, and so does the API). */}
+              <Route path="/talent-media" element={<TalentMediaPage />} />
               <Route path="/call-sheets/:id" element={<PublishedCallSheetPage />} />
               <Route path="/directory" element={<DirectoryPage />} />
               {/* Staff / Crew moved under Schedule. */}
@@ -162,6 +184,10 @@ export default function App() {
                 <Route path="/staff-manager/vehicles" element={<VehiclesPage />} />
                 <Route path="/staff-manager/vehicles/new" element={<VehicleFormPage />} />
                 <Route path="/staff-manager/vehicles/:id" element={<VehicleFormPage />} />
+                <Route path="/staff-manager/talent" element={<TalentCalendarPage />} />
+                <Route path="/staff-manager/talent/texts" element={<TalentTextsPage />} />
+                <Route path="/staff-manager/talent/stats" element={<TalentStatsPage />} />
+                <Route path="/staff-manager/talent/logins" element={<TalentLoginsPage />} />
                 {/* Call sheets live under Scheduling. */}
                 <Route path="/staff-manager/scheduling/call-sheet" element={<CallSheetPage />} />
                 <Route path="/staff-manager/call-sheet" element={<Navigate to="/staff-manager/scheduling/call-sheet" replace />} />

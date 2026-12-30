@@ -199,7 +199,7 @@ def notify_task_assigned(task):
         details.append(f"From {escape(task.created_by.get_full_name())}")
     if details:
         lines.append(" · ".join(details))
-    lines.append(app_link("/schedule/tasks", "Open My Tasks in K-Net"))
+    lines.append(app_link("/talent/tasks" if user.is_talent else "/schedule/tasks", "Open My Tasks in K-Net"))
     _dispatch(_direct_message, user.pk, user.email, user.slack_user_id, "\n".join(lines))
 
 

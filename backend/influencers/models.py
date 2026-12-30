@@ -2,6 +2,8 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from accounts.models import User
+
 
 class Influencer(models.Model):
     """A cast or talent member on the project (the Cast/Talent roster): an
@@ -33,6 +35,10 @@ class Influencer(models.Model):
         OTHER = "other", "Other"
 
     name = models.CharField(max_length=150, unique=True)
+    # Their Talent Portal login, if they have one.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="influencer"
+    )
     talent_type = models.CharField(
         "type of talent", max_length=12, choices=TalentType.choices, default=TalentType.INFLUENCER
     )
@@ -56,6 +62,18 @@ class Influencer(models.Model):
     allergies = models.TextField("general allergies", blank=True, help_text="Medications, insects, latex, pollen, etc.")
     # Also listed on the Culinary team's Food allergies page.
     food_allergies = models.TextField(blank=True, help_text="Every food allergy or intolerance.")
+    dietary_preferences = models.TextField(blank=True, help_text="Vegetarian, halal, no pork, etc.")
+    # Only managers and the person themselves see this and their emergency contacts.
+    disabilities = models.TextField("disabilities and special needs", blank=True)
+
+    bio = models.TextField(blank=True)
+    # Lists edited as a whole; the serializer checks what's in them.
+    links = models.JSONField(default=list, blank=True, help_text="[{label, url}]")
+    emergency_contacts = models.JSONField(default=list, blank=True, help_text="[{name, relationship, phone, email}]")
+    # Besides the agent or contact above.
+    representation = models.JSONField(
+        "more agents or agencies", default=list, blank=True, help_text="[{name, company, phone, email}]"
+    )
 
     # The show and the week they're currently in (their latest week on the show).
     show = models.ForeignKey(
@@ -75,6 +93,11 @@ class Influencer(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def role_display(self):
+        """Everyone on the roster is a Talent user, with or without a login."""
+        return User.Role.TALENT.label
 
     @property
     def talent_label(self):

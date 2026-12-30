@@ -8,6 +8,7 @@ import { useFetch } from '../../hooks/useFetch'
 import type { Department, StaffOverviewRow, Task, TaskStatus } from '../../types'
 import { Stat } from '../finance/shared'
 import { NavIcon } from '../../components/NavIcon'
+import type { TalentRosterRow } from '../talent/types'
 import '../finance/finance.css'
 import './staff-manager.css'
 
@@ -20,6 +21,7 @@ const STATUS_RANK = { todo: 0, in_progress: 1, done: 2 } as const
 export function TaskManagementPage() {
   const tasks = useFetch<Task[]>('/tasks/')
   const people = useFetch<StaffOverviewRow[]>('/staff-manager/staff/')
+  const talent = useFetch<TalentRosterRow[]>('/talent/roster/')
   const departments = useFetch<Department[]>('/departments/')
   const [params, setParams] = useSearchParams()
   const [show, setShow] = useState<Show>('open')
@@ -84,7 +86,15 @@ export function TaskManagementPage() {
   if (tasks.loading && !tasks.data) return <p className="loading">Loading tasks…</p>
   if (!tasks.data) return <p className="form__error">Couldn’t load tasks.</p>
 
-  const peopleOptions = (people.data ?? []).map((p) => ({ id: p.id, name: p.name, department: p.department }))
+  // Talent with a portal login can be given tasks too; they see them in their portal.
+  const talentOptions = (talent.data ?? []).flatMap((t) =>
+    t.user ? [{ id: t.user, name: `${t.name} (talent)`, department: null }] : [],
+  )
+  const talentIds = new Set(talentOptions.map((t) => t.id))
+  const peopleOptions = [
+    ...(people.data ?? []).map((p) => ({ id: p.id, name: p.name, department: p.department })),
+    ...talentOptions,
+  ]
 
   return (
     <section className="finance staff-manager">
@@ -94,7 +104,7 @@ export function TaskManagementPage() {
             <NavIcon name="tasks" />
             Task Management
           </h1>
-          <p className="subtitle">Assign tasks to staff; they show up on that person’s Staff Hub</p>
+          <p className="subtitle">Assign tasks to staff or talent; they show up on that person’s Staff Hub or Talent Portal</p>
         </div>
         <button
           type="button"
@@ -215,7 +225,9 @@ export function TaskManagementPage() {
                       {task.description && <span className="fin-sub">{task.description}</span>}
                     </td>
                     <td data-label="Assigned to">
-                      {task.assigned_to ? (
+                      {task.assigned_to && talentIds.has(task.assigned_to) ? (
+                        `${task.assigned_to_name} (talent)`
+                      ) : task.assigned_to ? (
                         <Link to={`/staff-manager/scheduling?person=${task.assigned_to}`}>{task.assigned_to_name}</Link>
                       ) : (
                         <span className="muted">No one</span>

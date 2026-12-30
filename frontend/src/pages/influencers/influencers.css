@@ -338,3 +338,10 @@
     justify-content: flex-start;
   }
 }
+
+/* A second agent or emergency contact under the first. */
+.profile-section .profile-more {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--knet-gray-300);
+}

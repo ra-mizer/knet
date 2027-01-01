@@ -71,3 +71,18 @@ class ResourceTests(APITestCase):
         self.assertNotIn("Fiesta Solutions Event Rentals", names)
         self.assertIn("Help Desk", names)
         self.assertIn("Moving Picture Miami", names)
+
+    def test_load_sarasota_hollywood_keeps_edits(self):
+        Resource.objects.create(company_name="Florida Power & Light (FPL)", phone="1", notes="Outages.")
+        call_command("load_sarasota_hollywood", "--dry-run", stdout=StringIO())
+        self.assertEqual(Resource.objects.count(), 1)
+        call_command("load_sarasota_hollywood", stdout=StringIO())
+        count = Resource.objects.count()
+        for city in ("Sarasota, FL", "Hollywood, FL"):
+            self.assertGreater(Resource.objects.filter(address__contains=city).count(), 5)
+        Resource.objects.filter(company_name="Hollywood Marina").update(phone="edited")
+        call_command("load_sarasota_hollywood", stdout=StringIO())
+        self.assertEqual(Resource.objects.count(), count)
+        self.assertEqual(Resource.objects.get(company_name="Hollywood Marina").phone, "edited")
+        notes = Resource.objects.get(company_name="Florida Power & Light (FPL)").notes
+        self.assertEqual(notes, "Outages. Also the power company for Sarasota and Hollywood.")

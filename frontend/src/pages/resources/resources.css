@@ -1,9 +1,5 @@
 /* Resources Directory. Shared tokens and components live in src/index.css. */
 
-.filters--two {
-  grid-template-columns: 2fr 1fr;
-}
-
 .resources__count {
   margin: 1.25rem 0 0;
   font-size: 0.9rem;

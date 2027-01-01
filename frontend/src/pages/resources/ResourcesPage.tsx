@@ -4,6 +4,7 @@ import { isManagerLevel } from '../../auth/roles'
 import { useAuth } from '../../auth/useAuth'
 import { useFetch } from '../../hooks/useFetch'
 import { RESOURCE_CATEGORIES, type Resource, type ResourceCategory } from '../../types'
+import { listCities, servesCity } from './cities'
 import { ResourceFormDialog } from './ResourceFormDialog'
 import { ResourceTile } from './ResourceTile'
 import { NavIcon } from '../../components/NavIcon'
@@ -14,14 +15,20 @@ export function ResourcesPage() {
   const resources = useFetch<Resource[]>('/resources/')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<ResourceCategory | ''>('')
+  const [chosenCity, setChosenCity] = useState('')
   // undefined = closed, null = adding, Resource = editing.
   const [editing, setEditing] = useState<Resource | null | undefined>(undefined)
   const manager = isManagerLevel(user)
+
+  const cities = useMemo(() => listCities(resources.data ?? []), [resources.data])
+  // Back to all cities if the last listing in the chosen one is removed.
+  const city = cities.includes(chosenCity) ? chosenCity : ''
 
   const groups = useMemo(() => {
     const query = search.trim().toLowerCase()
     const matches = (resources.data ?? []).filter((resource) => {
       if (category && resource.category !== category) return false
+      if (city && !servesCity(resource, city, cities)) return false
       if (!query) return true
       return [resource.company_name, resource.contact_name, resource.address, resource.notes, resource.phone]
         .join(' ')
@@ -33,7 +40,7 @@ export function ResourcesPage() {
       label,
       items: matches.filter((resource) => resource.category === value),
     })).filter((group) => group.items.length > 0)
-  }, [resources.data, search, category])
+  }, [resources.data, search, category, city, cities])
 
   const remove = async (resource: Resource) => {
     if (!window.confirm(`Remove ${resource.company_name} from the Resources Directory?`)) return
@@ -43,7 +50,7 @@ export function ResourcesPage() {
 
   const total = resources.data?.length ?? 0
   const shown = groups.reduce((count, group) => count + group.items.length, 0)
-  const filtered = search || category
+  const filtered = search || category || city
 
   return (
     <section className="resources">
@@ -62,7 +69,7 @@ export function ResourcesPage() {
         )}
       </div>
 
-      <div className="filters filters--two" role="search">
+      <div className="filters" role="search">
         <label className="form__field filters__search">
           <span>Search</span>
           <input
@@ -79,6 +86,17 @@ export function ResourcesPage() {
             {RESOURCE_CATEGORIES.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="form__field">
+          <span>City</span>
+          <select value={city} onChange={(event) => setChosenCity(event.target.value)}>
+            <option value="">All cities</option>
+            {cities.map((name) => (
+              <option key={name} value={name}>
+                {name}
               </option>
             ))}
           </select>
